@@ -186,7 +186,7 @@ The app runs on Cloudflare Workers through the [OpenNext adapter](https://openne
 | What | Where | Why |
 | :--- | :--- | :--- |
 | `NEXT_PUBLIC_*` | GitHub repository **variables** | Inlined into the bundle at build time. Public by design. |
-| Server secrets (`SUPABASE_SERVICE_ROLE_KEY`, email keys, `ADMIN_EMAILS`, `GITHUB_TOKEN`) | Worker **secrets** (`wrangler secret bulk`) | Read at runtime, survive deploys, never in git or CI logs. |
+| Server secrets (`SUPABASE_SERVICE_ROLE_KEY`, email keys, `ADMIN_EMAILS`, `GITHUB_TOKEN`) | Worker **secrets** (`wrangler versions secret bulk`) | Read at runtime, survive deploys, never in git or CI logs. |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repository **secrets** | Lets Actions deploy. |
 
 Never put Cloudflare credentials in `.env` or `.env.local`: OpenNext copies every value from those files into the deployed Worker. For the same reason, deploy through CI rather than `npm run deploy` from a machine with a filled-in `.env.local`. A local deploy bakes those values into the bundle, where they take effect alongside the Worker secrets.
@@ -202,10 +202,10 @@ Never put Cloudflare credentials in `.env` or `.env.local`: OpenNext copies ever
    ```powershell
    Copy-Item .env.worker.example .env.worker
    # edit .env.worker with the real values
-   npx wrangler secret bulk .env.worker
+   npx wrangler versions secret bulk .env.worker
    Remove-Item .env.worker
    ```
-   If the Worker does not exist yet, wrangler offers to create it. Check with `npx wrangler secret list`.
+   If the Worker does not exist yet, wrangler offers to create it. Check with `npx wrangler versions secret list`. Plain `wrangler secret` fails with error 10215 once a PR preview has uploaded a version that is not deployed.
 7. **First deploy.** Push to `main` (or run the *Cloudflare Production Deployment* workflow manually). The site comes up at `https://ossc-web.<your-subdomain>.workers.dev`.
 8. **Supabase redirect URLs.** Authentication > URL Configuration > Redirect URLs, add:
    - `https://ossc-web.ossc.workers.dev/**` (production on workers.dev)
