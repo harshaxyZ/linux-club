@@ -12,6 +12,8 @@ concurrency:
 
 permissions:
   contents: read
+  # Needed to post / update the preview comment on the PR.
+  pull-requests: write
 
 jobs:
   preview:
@@ -39,12 +41,96 @@ jobs:
           node-version: 24
           cache: npm
 
+      # Install and upload output both go to preview.log so the PR comment can
+      # quote whichever step failed.
       - name: Install dependencies
-        run: npm ci
+        id: install
+        run: |
+          set -o pipefail
+          npm ci 2>&1 | tee preview.log
 
       # `upload` creates a new Worker *version* with its own preview URL without
-      # sending production traffic to it. The URL is printed in the log. Note it
-      # talks to the same Supabase project as production. Sign-in on a preview
-      # URL also needs that URL in Supabase's redirect allow-list.
+      # sending production traffic to it. It talks to the same Supabase project
+      # as production.
       - name: Build and upload preview version
-        run: npm run upload -- --preview-alias "pr-${{ github.event.pull_request.number }}"
+        id: upload
+        run: |
+          set -o pipefail
+          npm run upload -- --preview-alias "pr-${{ github.event.pull_request.number }}" 2>&1 | tee -a preview.log
+
+      - name: Comment on the PR
+        if: always() && steps.install.outcome != 'skipped'
+        uses: actions/github-script@v9.0.0
+        env:
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          # Account workers.dev subdomain (not secret: it is in every public URL).
+          WORKERS_SUBDOMAIN: dbitchem
+        with:
+          script: |
+            const fs = require('fs');
+            const MARKER = '<!-- cloudflare-preview -->';
+            const raw = fs.existsSync('preview.log') ? fs.readFileSync('preview.log', 'utf8') : '';
+            // Strip ANSI colours, and redact the Cloudflare credentials in case
+            // any tool ever echoes them. GitHub masks secrets in the job log,
+            // but not in comments posted through the API.
+            let log = raw.replace(/\x1b\[[0-9;]*m/g, '');
+            for (const s of [process.env.CLOUDFLARE_API_TOKEN, process.env.CLOUDFLARE_ACCOUNT_ID]) {
+              if (s) log = log.split(s).join('***');
+            }
+
+            const pick = (re) => (log.match(re) || [])[1];
+            // wrangler prints the alias URL only when preview URLs are enabled
+            // for the Worker; otherwise fall back to the known alias pattern.
+            const alias = `pr-${context.payload.pull_request.number}`;
+            const aliasUrl =
+              pick(/Version Preview Alias URL:\s*(https:\/\/\S+)/) ||
+              `https://${alias}-ossc-web.${process.env.WORKERS_SUBDOMAIN}.workers.dev`;
+            const versionUrl = pick(/Version Preview URL:\s*(https:\/\/\S+)/);
+            const versionId = pick(/Worker Version ID:\s*(\S+)/);
+            const sha = context.payload.pull_request.head.sha.slice(0, 7);
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const ok = process.env.UPLOAD_OUTCOME === 'success';
+
+            let body;
+            if (ok) {
+              body = [
+                MARKER,
+                '### Cloudflare preview ready',
+                '',
+                `**${aliasUrl}**`,
+                '',
+                versionUrl ? `Immutable URL for this exact build: ${versionUrl}` : '',
+                `Commit \`${sha}\`${versionId ? ` | Version \`${versionId}\`` : ''} | [Workflow run](${runUrl})`,
+                '',
+                '> Uses the production Supabase project. Google sign-in needs the preview host in Supabase redirect URLs (see README).',
+              ].filter((l) => l !== '').join('\n');
+            } else {
+              const stage = process.env.INSTALL_OUTCOME === 'success' ? 'Build / upload' : 'npm ci';
+              const tail = log.trim().split('\n').slice(-80).join('\n').slice(-60000);
+              body = [
+                MARKER,
+                `### Cloudflare preview failed (${stage})`,
+                '',
+                `Commit \`${sha}\` | [Full workflow log](${runUrl})`,
+                '',
+                '<details><summary>Last 80 lines</summary>',
+                '',
+                '```text',
+                tail || '(no output captured)',
+                '```',
+                '',
+                '</details>',
+              ].join('\n');
+            }
+
+            // One sticky comment per PR, updated on every push.
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const mine = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(MARKER));
+            if (mine) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

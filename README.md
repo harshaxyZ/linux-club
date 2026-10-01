@@ -207,7 +207,11 @@ Never put Cloudflare credentials in `.env` or `.env.local`: OpenNext copies ever
    ```
    If the Worker does not exist yet, wrangler offers to create it. Check with `npx wrangler secret list`.
 7. **First deploy.** Push to `main` (or run the *Cloudflare Production Deployment* workflow manually). The site comes up at `https://ossc-web.<your-subdomain>.workers.dev`.
-8. **Supabase redirect URLs.** Add `https://ossc-web.<your-subdomain>.workers.dev/auth/callback` while testing on workers.dev. Google sign-in fails on any host not in that list.
+8. **Supabase redirect URLs.** Authentication > URL Configuration > Redirect URLs, add:
+   - `https://ossc-web.dbitchem.workers.dev/**` (production on workers.dev)
+   - `https://*-ossc-web.dbitchem.workers.dev/**` (every PR preview, e.g. `pr-4-ossc-web...`)
+
+   Google sign-in fails on any host not in that list. Remove the workers.dev entries after the cutover if you no longer use previews.
 
 ### Cutover from Vercel
 
@@ -223,7 +227,7 @@ Never put Cloudflare credentials in `.env` or `.env.local`: OpenNext copies ever
 - **proxy.ts**: the Node.js proxy (middleware) is supported by OpenNext as experimental. CI builds it on every PR.
 - **Images**: `next/image` is optimised through the Cloudflare Images binding, billed per unique transformation beyond the free allowance. Set `images.unoptimized: true` in `next.config.ts` and drop the `images` binding if you would rather not use it.
 - **Logs**: `observability` is enabled; view them under Workers & Pages > ossc-web > Logs, or stream with `npx wrangler tail`.
-- **Previews**: each PR uploads a Worker version with alias `pr-<number>`; the URL is in the workflow log. Previews share the production Supabase project.
+- **Previews**: each PR uploads a Worker version with alias `pr-<number>` (`https://pr-<number>-ossc-web.dbitchem.workers.dev`). The workflow posts the URL as a PR comment, or the last 80 log lines if it fails. Previews share the production Supabase project.
 
 ---
 
