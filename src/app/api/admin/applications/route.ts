@@ -93,26 +93,38 @@ export async function PATCH(req: NextRequest) {
 
   const supabase = adminClient();
 
-  // Read first so an unchanged status does not re-send a decision email when a
-  // reviewer clicks the same button twice.
+  // Read first for the `previous` field in the response and for 404s.
   const { data: before } = await supabase
     .from('applications')
     .select('status,full_name,email')
     .eq('id', id)
     .maybeSingle();
 
-  const { error } = await supabase.from('applications').update({ status }).eq('id', id);
+  if (!before) {
+    return NextResponse.json({ error: 'Application not found.' }, { status: 404, headers: NO_STORE });
+  }
+
+  // Conditional update: only a row whose status differs is written, and only the
+  // request that actually wrote it sends the decision email. A read-then-write
+  // check let two quick clicks (or two reviewers) both see a change and mail the
+  // applicant twice; Postgres serialises the single UPDATE, so exactly one wins.
+  const { data: written, error } = await supabase
+    .from('applications')
+    .update({ status })
+    .eq('id', id)
+    .neq('status', status)
+    .select('id');
   if (error) {
     console.error('Admin status update failed:', error.message);
     return NextResponse.json({ error: 'Update failed.' }, { status: 500, headers: NO_STORE });
   }
 
-  const previous = (before as { status?: string } | null)?.status ?? null;
-  const changed = previous !== status;
+  const previous = (before as { status?: string }).status ?? null;
+  const changed = Array.isArray(written) && written.length > 0;
   let notified: 'sent' | 'failed' | 'not_applicable' = 'not_applicable';
   let notifyError: string | null = null;
 
-  if (changed && isNotifyingStatus(status) && before) {
+  if (changed && isNotifyingStatus(status)) {
     const applicant = before as { full_name?: string; email?: string };
     if (applicant.email) {
       try {

@@ -1,4 +1,4 @@
-import { cleanEnvValue } from './env-value';
+import { cleanEnvValue, publicSupabaseConfig } from './env-value';
 
 /**
  * Every read goes through cleanEnvValue: this project has already been bitten by
@@ -6,9 +6,14 @@ import { cleanEnvValue } from './env-value';
  * double quotes (Resend answers 422 "Invalid `from` field" for that). Local
  * dotenv strips quotes, hosting dashboards do not, so the difference only shows
  * up in production.
+ *
+ * NEXT_PUBLIC_* values are read with static `process.env.NAME` expressions so
+ * Next inlines them at build time. A dynamic `process.env[name]` is not inlined,
+ * which on Cloudflare Workers means the value only exists if it is *also*
+ * configured as a runtime Worker variable.
  */
-function required(name: string): string {
-  const v = cleanEnvValue(process.env[name]);
+function required(name: string, raw: string | undefined = process.env[name]): string {
+  const v = cleanEnvValue(raw);
   if (!v) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
@@ -39,10 +44,13 @@ function ascii(name: string, value: string): string {
 
 export const env = {
   get supabaseUrl() {
-    return ascii('NEXT_PUBLIC_SUPABASE_URL', required('NEXT_PUBLIC_SUPABASE_URL'));
+    return ascii('NEXT_PUBLIC_SUPABASE_URL', required('NEXT_PUBLIC_SUPABASE_URL', publicSupabaseConfig().url));
   },
   get supabaseAnonKey() {
-    return ascii('NEXT_PUBLIC_SUPABASE_ANON_KEY', required('NEXT_PUBLIC_SUPABASE_ANON_KEY'));
+    return ascii(
+      'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+      required('NEXT_PUBLIC_SUPABASE_ANON_KEY', publicSupabaseConfig().anonKey)
+    );
   },
   get serviceRoleKey() {
     return ascii('SUPABASE_SERVICE_ROLE_KEY', required('SUPABASE_SERVICE_ROLE_KEY'));
@@ -123,7 +131,7 @@ export const env = {
     return raw || null;
   },
   get appUrl() {
-    return optional('NEXT_PUBLIC_APP_URL', 'https://webuildnow.in');
+    return cleanEnvValue(process.env.NEXT_PUBLIC_APP_URL) || 'https://webuildnow.in';
   },
   get adminEmails(): string[] {
     const raw =

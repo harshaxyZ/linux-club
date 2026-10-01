@@ -32,6 +32,7 @@ import {
   normalizeLinkedinHandle,
 } from '@/lib/handles';
 import { validateRegistrationNumber, validateUsn } from '@/lib/usn';
+import { DECIDED_STATUSES, canApplicantEdit } from '@/lib/application-rules';
 
 function bad(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -45,8 +46,10 @@ export async function POST(req: NextRequest) {
     if (!user) return bad('Sign in required.', 401);
 
     // Enforced here, not just hidden in the UI: the window is what actually
-    // decides whether a submission is accepted.
-    const settings = await getAppSettings();
+    // decides whether a submission is accepted. Read fresh (no cache): the cache
+    // is per isolate, so closing the window in the console would otherwise take
+    // up to the TTL to reach every other instance.
+    const settings = await getAppSettings(true);
     if (!applicationsAccepting(settings)) {
       return bad(closedMessageFor(settings), 403);
     }
@@ -166,7 +169,6 @@ export async function POST(req: NextRequest) {
       languages,
       extra_links: cleanExtra,
       about_text: aboutText.slice(0, 1000),
-      status: 'pending',
     };
 
     // One application per person across login methods: Google OAuth and email
@@ -174,7 +176,16 @@ export async function POST(req: NextRequest) {
     // user_id first and then by the *verified* email, and re-linked to the
     // current user. Matching on the form email (as this route used to) let
     // anyone who typed someone else's address claim their row.
-    const existing = await findApplicationFor(supabase, user.id, authEmail, 'id,user_id');
+    const existing = await findApplicationFor<{ status?: string }>(supabase, user.id, authEmail, 'id,user_id,status');
+
+    // A decision is final for the drive. Saving the form again used to write
+    // status 'pending' over it, which let a rejected applicant undo the rejection.
+    if (existing && !canApplicantEdit(existing.status)) {
+      return bad(
+        `Your application has already been ${existing.status}, so it can no longer be edited. Contact the core team if something needs correcting.`,
+        409
+      );
+    }
 
     // Same person, second account. A USN or mobile number already used by a
     // different row means someone is applying twice from another email, so this
@@ -194,10 +205,21 @@ export async function POST(req: NextRequest) {
 
     let dbError = null;
     if (existing) {
-      const { error } = await supabase.from('applications').update(row).eq('id', existing.id);
+      // Status is left alone on edit: an `under_review` row stays under review.
+      // The status filter makes the decision check atomic with the write, so a
+      // reviewer deciding between the read above and this update still wins.
+      const { data: updated, error } = await supabase
+        .from('applications')
+        .update(row)
+        .eq('id', existing.id)
+        .not('status', 'in', `(${DECIDED_STATUSES.join(',')})`)
+        .select('id');
       dbError = error;
+      if (!error && (!updated || updated.length === 0)) {
+        return bad('Your application was just decided by a reviewer, so it can no longer be edited.', 409);
+      }
     } else {
-      const { error } = await supabase.from('applications').insert(row);
+      const { error } = await supabase.from('applications').insert({ ...row, status: 'pending' });
       dbError = error;
     }
 

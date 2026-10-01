@@ -108,3 +108,8 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Gives `next dev` access to the Cloudflare bindings declared in wrangler.jsonc
+// (IMAGES, ASSETS). No effect on production builds.
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
+initOpenNextCloudflareForDev();

@@ -13,3 +13,19 @@ env.download
 
 .vercel
 
+# Cloudflare / OpenNext
+.open-next
+.wrangler
+.dev.vars
+.dev.vars.*
+cloudflare-env.d.ts
+# Deploy credentials and Worker secret upload files (see the *.example files).
+.env.cloudflare
+.env.worker
+
+# Supabase CLI link state (project ref, pooler host). Machine-specific.
+supabase/.temp
+
+
+# Local AI prompt notes
+linux-oss-club-master-prompt.md

@@ -1,16 +1,55 @@
-name: Vercel Production Deployment
+name: Cloudflare Production Deployment
 
 on:
   push:
     branches:
-      - master
       - main
+      - master
+  workflow_dispatch:
+
+# One production deploy at a time; a newer push waits rather than racing.
+concurrency:
+  group: cloudflare-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
-    name: Trigger Vercel Deploy Hook
+    name: Build and deploy to Workers
     runs-on: ubuntu-latest
+    environment: production
+    env:
+      # NEXT_PUBLIC_* are inlined into the bundle at build time, so they must be
+      # present here. They are public values: store them as repository
+      # *variables* (Settings > Secrets and variables > Actions > Variables).
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+      NEXT_PUBLIC_DISCORD_URL: ${{ vars.NEXT_PUBLIC_DISCORD_URL }}
+      NEXT_PUBLIC_GITHUB_URL: ${{ vars.NEXT_PUBLIC_GITHUB_URL }}
+      NEXT_PUBLIC_LINKEDIN_URL: ${{ vars.NEXT_PUBLIC_LINKEDIN_URL }}
+      NEXT_PUBLIC_WHATSAPP_URL: ${{ vars.NEXT_PUBLIC_WHATSAPP_URL }}
+      # Server-side secrets are NOT set here. They live on the Worker itself
+      # (`npx wrangler secret put NAME`) and survive deploys.
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Send Deploy Trigger to Vercel
-        run: |
-          curl -X POST -s -S "${{ secrets.VERCEL_DEPLOY_HOOK }}"
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build and deploy
+        run: npm run deploy

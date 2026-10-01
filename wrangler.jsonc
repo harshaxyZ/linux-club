@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ossc-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": [
+    // Node.js APIs (net/tls for nodemailer, crypto, AsyncLocalStorage). Enabled
+    // by default from 2026-08-04, kept explicit because proxy.ts support in
+    // @opennextjs/cloudflare requires it.
+    "nodejs_compat",
+    // fetch() cannot reach private/internal addresses.
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self reference used by the OpenNext cache layer. Must match "name".
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "ossc-web"
+    }
+  ],
+  // next/image optimization (Logo.tsx) via Cloudflare Images.
+  "images": {
+    "binding": "IMAGES"
+  },
+  // Keep console.* output (OAuth diagnostics, email channel errors) queryable in
+  // the dashboard under Workers > ossc-web > Logs.
+  "observability": {
+    "enabled": true
+  },
+
+  // Production domain. Left commented out so the first deploys land on
+  // ossc-web.<account>.workers.dev and can be tested before DNS moves. Uncomment
+  // once the webuildnow.in zone is on Cloudflare (see README, "Cloudflare").
+  // "routes": [
+  //   { "pattern": "webuildnow.in", "custom_domain": true },
+  //   { "pattern": "www.webuildnow.in", "custom_domain": true }
+  // ],
+}

@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       emailMuted('Applicant records are personal data. Please do not export or share them outside the core team.'),
     ].join(''),
     cta: { label: 'Open the console', url: `${env.appUrl}/admin` },
-    note: 'If you were not expecting this, tell the person above: access can be removed at any time.',
+    note: 'If you were not expecting this, tell the person above: any reviewer can remove access from the console.',
   });
 
   try {

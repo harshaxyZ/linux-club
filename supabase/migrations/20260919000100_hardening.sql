@@ -1,4 +1,4 @@
--- Follow-up hardening for the initial schema (20260916_init.sql).
+-- Follow-up hardening for the initial schema (20260916000000_init.sql).
 -- Safe to re-run: every statement is guarded.
 
 -- ---------------------------------------------------------------------------

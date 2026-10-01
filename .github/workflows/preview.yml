@@ -1,60 +1,50 @@
-name: Vercel Preview Deployment
+name: Cloudflare Preview Deployment
 
 on:
   pull_request:
     branches:
-      - master
       - main
+      - master
+
+concurrency:
+  group: cloudflare-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  deploy-preview:
+  preview:
+    name: Upload preview version
+    # Fork PRs get no secrets, so skip rather than fail.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+      NEXT_PUBLIC_DISCORD_URL: ${{ vars.NEXT_PUBLIC_DISCORD_URL }}
+      NEXT_PUBLIC_GITHUB_URL: ${{ vars.NEXT_PUBLIC_GITHUB_URL }}
+      NEXT_PUBLIC_LINKEDIN_URL: ${{ vars.NEXT_PUBLIC_LINKEDIN_URL }}
+      NEXT_PUBLIC_WHATSAPP_URL: ${{ vars.NEXT_PUBLIC_WHATSAPP_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Checkout Code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Clean Vercel State
-        run: rm -rf .vercel
-
-      - name: Pull Vercel Environment Information
-        run: |
-          vercel pull \
-            --yes \
-            --environment=preview \
-            --token="$VERCEL_TOKEN" \
-            --scope="$VERCEL_ORG_ID"
-
-      - name: Build Project Artifacts
-        run: |
-          vercel build \
-            --token="$VERCEL_TOKEN" \
-            --scope="$VERCEL_ORG_ID"
-
-      - name: Deploy Project Artifacts to Vercel
-        id: deploy
-        run: |
-          PREVIEW_URL=$(vercel deploy \
-            --prebuilt \
-            --token="$VERCEL_TOKEN" \
-            --scope="$VERCEL_ORG_ID")
-          echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
-          echo "Preview deployed to: $PREVIEW_URL"
-
-      - name: Add Deployment Summary
-        if: always()
-        run: |
-          echo "### 🚀 Vercel Preview Deployment" >> $GITHUB_STEP_SUMMARY
-          if [ -n "${{ steps.deploy.outputs.preview_url }}" ]; then
-            echo "**Preview URL:** [${{ steps.deploy.outputs.preview_url }}](${{ steps.deploy.outputs.preview_url }})" >> $GITHUB_STEP_SUMMARY
-          fi
+      # `upload` creates a new Worker *version* with its own preview URL without
+      # sending production traffic to it. The URL is printed in the log. Note it
+      # talks to the same Supabase project as production. Sign-in on a preview
+      # URL also needs that URL in Supabase's redirect allow-list.
+      - name: Build and upload preview version
+        run: npm run upload -- --preview-alias "pr-${{ github.event.pull_request.number }}"

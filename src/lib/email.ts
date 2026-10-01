@@ -59,34 +59,32 @@ function resendChannels(): Channel[] {
 
 /* -------------------------------------------------------------------- SMTP */
 
-let transporter: Transporter | null = null;
-
 /**
- * SMTP transport, used for SMTP2GO (mail.smtp2go.com:2525, or 587/8025/80/25
- * with STARTTLS, 465/8465/443 with implicit TLS). Reused across invocations so a
- * warm serverless instance skips the TLS handshake and AUTH round trip.
+ * SMTP transport, used for SMTP2GO (mail.smtp2go.com:2525, or 587/8025/80 with
+ * STARTTLS, 465/8465/443 with implicit TLS).
+ *
+ * A fresh, unpooled transport per send. On Cloudflare Workers a TCP socket
+ * cannot be created in global scope or reused across requests, so the old
+ * module-level pooled transporter would break on the second request. Port 25 is
+ * blocked outright on Workers.
  */
 function smtpTransport(): Transporter {
   const { host, port, user, pass } = env.smtp;
   if (!host || !user || !pass) {
     throw new Error('SMTP_HOST / SMTP_USER / SMTP_PASSWORD not configured');
   }
-  if (!transporter) {
-    const implicitTls = port === 465 || port === 8465 || port === 443;
-    transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: implicitTls,
-      requireTLS: !implicitTls,
-      auth: { user, pass },
-      pool: true,
-      maxConnections: 2,
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 20_000,
-    });
-  }
-  return transporter;
+  const implicitTls = port === 465 || port === 8465 || port === 443;
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: implicitTls,
+    requireTLS: !implicitTls,
+    auth: { user, pass },
+    pool: false,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
 }
 
 function smtpChannel(): Channel[] {
@@ -97,14 +95,19 @@ function smtpChannel(): Channel[] {
       id: 'smtp',
       kind: 'smtp',
       async send({ to, subject, html }: SendEmailArgs) {
-        const info = await smtpTransport().sendMail({
-          from: env.smtp.from || env.emailFrom,
-          to: Array.isArray(to) ? to.join(', ') : to,
-          subject,
-          html,
-        });
-        if (info.rejected && info.rejected.length > 0) {
-          throw new Error(`SMTP rejected ${info.rejected.length} recipient(s)`);
+        const transport = smtpTransport();
+        try {
+          const info = await transport.sendMail({
+            from: env.smtp.from || env.emailFrom,
+            to: Array.isArray(to) ? to.join(', ') : to,
+            subject,
+            html,
+          });
+          if (info.rejected && info.rejected.length > 0) {
+            throw new Error(`SMTP rejected ${info.rejected.length} recipient(s)`);
+          }
+        } finally {
+          transport.close();
         }
       },
     },
@@ -113,7 +116,12 @@ function smtpChannel(): Channel[] {
 
 /** Authenticates against the SMTP server without sending anything. */
 export async function verifySmtp(): Promise<true> {
-  await smtpTransport().verify();
+  const transport = smtpTransport();
+  try {
+    await transport.verify();
+  } finally {
+    transport.close();
+  }
   return true;
 }
 
@@ -231,10 +239,10 @@ function logActionableHint(kind: ChannelKind, err: unknown): void {
   if (kind === 'smtp' && /invalid login|535|534|authentication/i.test(msg)) {
     console.error('HINT: SMTP_USER / SMTP_PASSWORD rejected by the SMTP server. Re-check the SMTP2GO user.');
   }
-  if (kind === 'smtp' && /timeout|ETIMEDOUT|ECONNREFUSED/i.test(msg)) {
+  if (kind === 'smtp' && /timeout|ETIMEDOUT|ECONNREFUSED|port 25|prohibited/i.test(msg)) {
     console.error(
-      'HINT: SMTP connection blocked. Try SMTP_PORT=2525 (SMTP2GO alternative) or 587; some hosts ' +
-        'block outbound 25.'
+      'HINT: SMTP connection blocked. Try SMTP_PORT=2525 (SMTP2GO alternative) or 587. Port 25 ' +
+        'is always blocked on Cloudflare Workers.'
     );
   }
 }
