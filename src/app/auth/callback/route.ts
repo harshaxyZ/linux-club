@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { publicSupabaseConfig } from '@/lib/env-value';
+import { safeRedirectPath } from '@/lib/redirect';
 
 /**
  * OAuth (PKCE) callback. The code is exchanged exactly once, here, on the
@@ -55,8 +56,9 @@ export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
   const code = req.nextUrl.searchParams.get('code');
   const rawNext = req.nextUrl.searchParams.get('next') || '/apply';
-  // Same-site paths only: blocks `//evil.com` and absolute-URL open redirects.
-  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/apply';
+  // Same-site paths only. See safeRedirectPath: `/\evil.example` used to slip
+  // past a plain prefix check and redirect off-site.
+  const next = safeRedirectPath(rawNext, '/apply');
 
   const redirect = (path: string) => {
     const res = NextResponse.redirect(new URL(path, origin));

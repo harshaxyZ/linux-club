@@ -1,5 +1,12 @@
 -- Writes go through the API only.
 --
+-- ORDER MATTERS. This file must run after 20260919000200_profiles_languages_rls.sql,
+-- which grants INSERT/DELETE and column-level UPDATE on applications to
+-- `authenticated`. Under the old names (all prefixed `20260919_`) this file sorted
+-- *before* that one, so applying "in filename order" re-opened direct writes.
+-- The 14-digit versions now pin the order. Revoking table-level UPDATE also
+-- revokes the column-level UPDATE grants (PostgreSQL REVOKE semantics).
+--
 -- Inserting an application already requires authentication twice over: the route
 -- rejects an unsigned request with 401, and the anon role has no privileges on
 -- the table. The remaining gap was a *signed-in* user calling PostgREST directly

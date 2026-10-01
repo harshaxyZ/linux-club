@@ -5,7 +5,7 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 // to wrap `next/core-web-vitals` is gone (it crashed the legacy validator).
 const eslintConfig = defineConfig([
   ...nextVitals,
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'supabase/.temp/**']),
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'supabase/.temp/**', '.open-next/**', '.wrangler/**', 'cloudflare-env.d.ts']),
   {
     rules: {
       // eslint-plugin-react-hooks 7 promoted this to an error. The remaining

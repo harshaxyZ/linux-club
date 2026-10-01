@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { sendEmail, otpEmailHtml } from '@/lib/email';
 import { getClientIp, isValidEmail, normalizeEmail } from '@/lib/security';
 import { rateLimitAll } from '@/lib/rate-limit';
-import { ensureDeviceCookie, isValidDeviceId, resolveDeviceId } from '@/lib/device';
+import { ensureDeviceCookie, hasDeviceCookie, resolveDeviceId } from '@/lib/device';
 import { crossOriginDenied, isSameOrigin } from '@/lib/request';
 
 const NO_STORE = { 'Cache-Control': 'no-store' } as const;
@@ -30,18 +30,18 @@ export async function POST(req: NextRequest) {
   try {
     if (!isSameOrigin(req)) return crossOriginDenied();
 
-    const deviceId =
-      resolveDeviceId(req.headers, req.cookies) ??
-      (() => {
-        const h = req.headers.get('x-device-id')?.trim() ?? '';
-        return h && isValidDeviceId(h) ? h : null;
-      })();
+    const deviceId = resolveDeviceId(req.headers, req.cookies);
     if (!deviceId) {
       return NextResponse.json(
         { error: 'Device verification missing. Reload and try again.' },
         { status: 400, headers: NO_STORE }
       );
     }
+    // The header is client-chosen, so a script can rotate it to get a fresh
+    // device bucket every time. Cookie-less requests (first visit, or rotation)
+    // therefore also share a per-IP "new device" bucket, which bounds rotation
+    // without affecting a returning browser that carries the httpOnly cookie.
+    const trustedDevice = hasDeviceCookie(req.cookies);
 
     const body = await req.json().catch(() => ({}));
     const rawEmail = String(body.email ?? '');
@@ -63,6 +63,7 @@ export async function POST(req: NextRequest) {
       { key: `otp:email:${email}`, limit: 10, windowMs: 60 * 60 * 1000 },
       { key: `otp:device:${deviceId}`, limit: 5, windowMs: 60 * 60 * 1000 },
       { key: `otp:ip:${ip}`, limit: 20, windowMs: 60 * 60 * 1000 },
+      trustedDevice ? null : { key: `otp:new-device:ip:${ip}`, limit: 10, windowMs: 60 * 60 * 1000 },
     ]);
     if (!allowed) {
       return NextResponse.json(

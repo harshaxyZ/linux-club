@@ -4,8 +4,16 @@ export function isValidDeviceId(id: string): boolean {
   return DEVICE_RE.test(id);
 }
 
+type CookieReader = { get(name: string): { value: string } | undefined };
+
+/** True when the request carries the server-issued httpOnly `did` cookie. */
+export function hasDeviceCookie(cookies: CookieReader): boolean {
+  const v = cookies.get('did')?.value;
+  return !!v && isValidDeviceId(v);
+}
+
 /** Prefer the httpOnly `did` cookie, fall back to the `x-device-id` header. */
-export function resolveDeviceId(headers: Headers, cookies: { get(name: string): { value: string } | undefined }): string | null {
+export function resolveDeviceId(headers: Headers, cookies: CookieReader): string | null {
   const fromCookie = cookies.get('did')?.value;
   if (fromCookie && isValidDeviceId(fromCookie)) return fromCookie;
   const fromHeader = headers.get('x-device-id')?.trim() ?? '';

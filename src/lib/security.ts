@@ -1,7 +1,25 @@
+/**
+ * Best-effort client IP for rate-limit keys.
+ *
+ * Order matters because only some headers are trustworthy:
+ * - `cf-connecting-ip` is set by Cloudflare's edge and overwrites any value the
+ *   client sent, so it is authoritative when the app runs on Workers.
+ * - `x-real-ip` is set by most reverse proxies.
+ * - `x-forwarded-for` is last. Its first entry is whatever the client claimed
+ *   unless the platform overwrites the header (Vercel does; Cloudflare only
+ *   appends), so it is the easiest one to spoof.
+ */
 export function getClientIp(headers: Headers): string {
+  const cf = headers.get('cf-connecting-ip')?.trim();
+  if (cf) return cf;
+  const real = headers.get('x-real-ip')?.trim();
+  if (real) return real;
   const forwarded = headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
-  return headers.get('x-real-ip') || 'unknown';
+  if (forwarded) {
+    const first = forwarded.split(',')[0].trim();
+    if (first) return first;
+  }
+  return 'unknown';
 }
 
 export function escapeHtml(input: unknown): string {

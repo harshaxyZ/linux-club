@@ -66,7 +66,7 @@ ALTER TABLE public.admin_invitations ENABLE ROW LEVEL SECURITY;
 
 -- Supabase grants the anon/authenticated roles broad table privileges by
 -- default. The anon role has no business touching any of these tables.
--- (public.rate_limits is locked down in 20260919_hardening.sql, where it is
+-- (public.rate_limits is locked down in 20260919000100_hardening.sql, where it is
 -- created, so this migration does not depend on that one having run first.)
 REVOKE ALL ON public.applications FROM anon;
 REVOKE ALL ON public.admins FROM anon;

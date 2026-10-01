@@ -1,0 +1,10 @@
+# Workers Static Assets are served without running the Worker, so the headers()
+# in next.config.ts do not reach these files. This covers them.
+
+/_next/static/*
+  Cache-Control: public,max-age=31536000,immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Cross-Origin-Resource-Policy: same-origin

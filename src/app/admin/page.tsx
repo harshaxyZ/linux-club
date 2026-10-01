@@ -17,6 +17,7 @@ import { StatsPanel } from '../../components/admin/StatsPanel';
 import { ApplicantDetails, type StatusFeedback } from '../../components/admin/ApplicantDetails';
 import { ApplicationWindowPanel } from '../../components/admin/ApplicationWindowPanel';
 import { ExportMenu } from '../../components/admin/ExportMenu';
+import { ReviewersList } from '../../components/admin/ReviewersList';
 import { studentIdLabel } from '../../lib/form-options';
 import type { Application } from '../../lib/application-types';
 
@@ -537,7 +538,7 @@ export default function AdminPage() {
             <h3 className="font-heading font-extrabold text-xl">Add Reviewer</h3>
             <p className="text-xs text-ink-muted mt-1 mb-6">
               Grants admin console access to this email immediately and sends a notification. They must sign in
-              with this exact address, using Google or an email code.
+              with this exact address, using Google or an email code. Access can be removed from the list below.
             </p>
             {inviteDone ? (
               <div className="space-y-3">
@@ -562,6 +563,7 @@ export default function AdminPage() {
                 </div>
               </form>
             )}
+            <ReviewersList refreshKey={inviteDone ? 1 : 0} />
           </div>
         </div>
       )}

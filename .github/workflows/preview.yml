@@ -1,60 +1,136 @@
-name: Vercel Preview Deployment
+name: Cloudflare Preview Deployment
 
 on:
   pull_request:
     branches:
-      - master
       - main
+      - master
+
+concurrency:
+  group: cloudflare-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # Needed to post / update the preview comment on the PR.
+  pull-requests: write
 
 jobs:
-  deploy-preview:
+  preview:
+    name: Upload preview version
+    # Fork PRs get no secrets, so skip rather than fail.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+      NEXT_PUBLIC_DISCORD_URL: ${{ vars.NEXT_PUBLIC_DISCORD_URL }}
+      NEXT_PUBLIC_GITHUB_URL: ${{ vars.NEXT_PUBLIC_GITHUB_URL }}
+      NEXT_PUBLIC_LINKEDIN_URL: ${{ vars.NEXT_PUBLIC_LINKEDIN_URL }}
+      NEXT_PUBLIC_WHATSAPP_URL: ${{ vars.NEXT_PUBLIC_WHATSAPP_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Checkout Code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+          cache: npm
 
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
-
-      - name: Clean Vercel State
-        run: rm -rf .vercel
-
-      - name: Pull Vercel Environment Information
+      # Install and upload output both go to preview.log so the PR comment can
+      # quote whichever step failed.
+      - name: Install dependencies
+        id: install
         run: |
-          vercel pull \
-            --yes \
-            --environment=preview \
-            --token="$VERCEL_TOKEN" \
-            --scope="$VERCEL_ORG_ID"
+          set -o pipefail
+          npm ci 2>&1 | tee preview.log
 
-      - name: Build Project Artifacts
+      # `upload` creates a new Worker *version* with its own preview URL without
+      # sending production traffic to it. It talks to the same Supabase project
+      # as production.
+      - name: Build and upload preview version
+        id: upload
         run: |
-          vercel build \
-            --token="$VERCEL_TOKEN" \
-            --scope="$VERCEL_ORG_ID"
+          set -o pipefail
+          npm run upload -- --preview-alias "pr-${{ github.event.pull_request.number }}" 2>&1 | tee -a preview.log
 
-      - name: Deploy Project Artifacts to Vercel
-        id: deploy
-        run: |
-          PREVIEW_URL=$(vercel deploy \
-            --prebuilt \
-            --token="$VERCEL_TOKEN" \
-            --scope="$VERCEL_ORG_ID")
-          echo "preview_url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
-          echo "Preview deployed to: $PREVIEW_URL"
+      - name: Comment on the PR
+        if: always() && steps.install.outcome != 'skipped'
+        uses: actions/github-script@v9.0.0
+        env:
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          # Account workers.dev subdomain (not secret: it is in every public URL).
+          WORKERS_SUBDOMAIN: ossc
+        with:
+          script: |
+            const fs = require('fs');
+            const MARKER = '<!-- cloudflare-preview -->';
+            const raw = fs.existsSync('preview.log') ? fs.readFileSync('preview.log', 'utf8') : '';
+            // Strip ANSI colours, and redact the Cloudflare credentials in case
+            // any tool ever echoes them. GitHub masks secrets in the job log,
+            // but not in comments posted through the API.
+            let log = raw.replace(/\x1b\[[0-9;]*m/g, '');
+            for (const s of [process.env.CLOUDFLARE_API_TOKEN, process.env.CLOUDFLARE_ACCOUNT_ID]) {
+              if (s) log = log.split(s).join('***');
+            }
 
-      - name: Add Deployment Summary
-        if: always()
-        run: |
-          echo "### 🚀 Vercel Preview Deployment" >> $GITHUB_STEP_SUMMARY
-          if [ -n "${{ steps.deploy.outputs.preview_url }}" ]; then
-            echo "**Preview URL:** [${{ steps.deploy.outputs.preview_url }}](${{ steps.deploy.outputs.preview_url }})" >> $GITHUB_STEP_SUMMARY
-          fi
+            const pick = (re) => (log.match(re) || [])[1];
+            // wrangler prints the alias URL only when preview URLs are enabled
+            // for the Worker; otherwise fall back to the known alias pattern.
+            const alias = `pr-${context.payload.pull_request.number}`;
+            const aliasUrl =
+              pick(/Version Preview Alias URL:\s*(https:\/\/\S+)/) ||
+              `https://${alias}-ossc-web.${process.env.WORKERS_SUBDOMAIN}.workers.dev`;
+            const versionUrl = pick(/Version Preview URL:\s*(https:\/\/\S+)/);
+            const versionId = pick(/Worker Version ID:\s*(\S+)/);
+            const sha = context.payload.pull_request.head.sha.slice(0, 7);
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const ok = process.env.UPLOAD_OUTCOME === 'success';
+
+            let body;
+            if (ok) {
+              body = [
+                MARKER,
+                '### Cloudflare preview ready',
+                '',
+                `**${aliasUrl}**`,
+                '',
+                versionUrl ? `Immutable URL for this exact build: ${versionUrl}` : null,
+                `Commit \`${sha}\`${versionId ? ` | Version \`${versionId}\`` : ''} | [Workflow run](${runUrl})`,
+                '',
+                '> Uses the production Supabase project. Google sign-in needs the preview host in Supabase redirect URLs (see README).',
+              ].filter((l) => l !== null).join('\n');
+            } else {
+              const stage = process.env.INSTALL_OUTCOME === 'success' ? 'Build / upload' : 'npm ci';
+              const tail = log.trim().split('\n').slice(-80).join('\n').slice(-60000);
+              body = [
+                MARKER,
+                `### Cloudflare preview failed (${stage})`,
+                '',
+                `Commit \`${sha}\` | [Full workflow log](${runUrl})`,
+                '',
+                '<details><summary>Last 80 lines</summary>',
+                '',
+                '```text',
+                tail || '(no output captured)',
+                '```',
+                '',
+                '</details>',
+              ].join('\n');
+            }
+
+            // One sticky comment per PR, updated on every push.
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+            const mine = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(MARKER));
+            if (mine) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

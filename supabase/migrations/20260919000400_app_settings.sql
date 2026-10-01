@@ -27,7 +27,7 @@ ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.app_settings FROM anon, authenticated;
 
 -- Keeps updated_at honest. Guarded because public.set_updated_at is created in
--- 20260919_hardening.sql, and migrations have been run out of order here before.
+-- 20260919000100_hardening.sql, and migrations have been run out of order here before.
 DO $$
 BEGIN
     IF EXISTS (
@@ -40,7 +40,7 @@ BEGIN
             BEFORE UPDATE ON public.app_settings
             FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
     ELSE
-        RAISE WARNING 'public.set_updated_at() is missing: run 20260919_hardening.sql, then re-run this file to add the updated_at trigger.';
+        RAISE WARNING 'public.set_updated_at() is missing: run 20260919000100_hardening.sql, then re-run this file to add the updated_at trigger.';
     END IF;
 END
 $$;

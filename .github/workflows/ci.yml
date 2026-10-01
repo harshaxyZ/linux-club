@@ -14,9 +14,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   verify:
-    name: Lint, typecheck, build
+    name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
     env:
       # Build-time placeholders: no real project data is needed to compile, and
@@ -31,7 +34,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
@@ -43,5 +46,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Build
-        run: npm run build
+      - name: Unit tests
+        run: npm test
+
+      # Runs `next build` and then bundles it for Workers, so anything that
+      # works on Node but not in workerd fails here instead of at deploy time.
+      - name: Build for Cloudflare Workers
+        run: npm run cf:build
