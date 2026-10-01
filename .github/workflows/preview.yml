@@ -65,7 +65,7 @@ jobs:
           UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
           INSTALL_OUTCOME: ${{ steps.install.outcome }}
           # Account workers.dev subdomain (not secret: it is in every public URL).
-          WORKERS_SUBDOMAIN: dbitchem
+          WORKERS_SUBDOMAIN: ossc
         with:
           script: |
             const fs = require('fs');
@@ -100,11 +100,11 @@ jobs:
                 '',
                 `**${aliasUrl}**`,
                 '',
-                versionUrl ? `Immutable URL for this exact build: ${versionUrl}` : '',
+                versionUrl ? `Immutable URL for this exact build: ${versionUrl}` : null,
                 `Commit \`${sha}\`${versionId ? ` | Version \`${versionId}\`` : ''} | [Workflow run](${runUrl})`,
                 '',
                 '> Uses the production Supabase project. Google sign-in needs the preview host in Supabase redirect URLs (see README).',
-              ].filter((l) => l !== '').join('\n');
+              ].filter((l) => l !== null).join('\n');
             } else {
               const stage = process.env.INSTALL_OUTCOME === 'success' ? 'Build / upload' : 'npm ci';
               const tail = log.trim().split('\n').slice(-80).join('\n').slice(-60000);
