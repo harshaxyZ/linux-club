@@ -72,7 +72,7 @@ A protected management workspace featuring:
 
 ### Prerequisites
 
-- Node.js 22 (CI uses 22; 24 also works locally)
+- Node.js 24 (same as CI; the lockfile is written by npm 11, which ships with Node 24)
 - npm
 - Supabase Project Instance
 - At least one email provider (Resend, SMTP2GO or Brevo)
