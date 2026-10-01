@@ -31,7 +31,7 @@
     "tailwind-merge": "^3.0.1"
   },
   "devDependencies": {
-    "@types/node": "^20.17.19",
+    "@types/node": "22.20.4",
     "@types/nodemailer": "8.0.2",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
