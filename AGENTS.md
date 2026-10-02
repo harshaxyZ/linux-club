@@ -129,6 +129,13 @@ this file is the contract for code changes.
   10 MiB). Check the size before adding heavy server dependencies.
 - No ISR, `revalidateTag` or `revalidatePath`: the incremental cache is
   read-only static assets. Adding any of those needs the R2 cache setup first.
+- Every custom domain attached to the Worker must be in `wrangler.jsonc`
+  `routes` (wrangler detaches unlisted ones on deploy). Keep
+  `workers_dev: false`: production on workers.dev bypasses the zone WAF, rate
+  limit and TLS settings documented in README > Zone security.
+- New public endpoints that send email or are cheap to abuse need a thought
+  about edge rate limiting too; the Free plan's single rule is used by
+  `/api/auth/send-otp`.
 
 ## Secrets and environment
 

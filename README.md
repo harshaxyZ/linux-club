@@ -208,17 +208,37 @@ Never put Cloudflare credentials in `.env` or `.env.local`: OpenNext copies ever
    If the Worker does not exist yet, wrangler offers to create it. Check with `npx wrangler versions secret list`. Plain `wrangler secret` fails with error 10215 once a PR preview has uploaded a version that is not deployed.
 7. **First deploy.** Push to `main` (or run the *Cloudflare Production Deployment* workflow manually). The site comes up at `https://ossc-web.<your-subdomain>.workers.dev`.
 8. **Supabase redirect URLs.** Authentication > URL Configuration > Redirect URLs, add:
-   - `https://ossc-web.ossc.workers.dev/**` (production on workers.dev)
+   - `https://webuildnow.in/**` and `https://ossc.quilonix.in/**` (production domains)
    - `https://*-ossc-web.ossc.workers.dev/**` (every PR preview, e.g. `pr-4-ossc-web...`)
 
-   Google sign-in fails on any host not in that list. Remove the workers.dev entries after the cutover if you no longer use previews.
+   Google sign-in fails on any host not in that list. Production no longer answers on `ossc-web.ossc.workers.dev`, so that entry can go.
 
 ### Cutover from Vercel
 
-1. Test the workers.dev URL end to end: Google sign-in, email OTP, submit, admin status change (decision email), invite and remove a reviewer.
-2. Move the `webuildnow.in` DNS to Cloudflare (add the site, switch nameservers at the registrar). Copy the existing MX, SPF, DKIM (`send.webuildnow.in`) and DMARC records first, or mail breaks.
-3. Uncomment the `routes` block in `wrangler.jsonc` and deploy. Cloudflare creates the DNS records and certificates for `webuildnow.in` and `www.webuildnow.in`. Remove the old Vercel A/CNAME records if Cloudflare reports a conflict.
-4. Once traffic is on Workers, delete the Vercel project (or disconnect its Git integration) so it stops building, and remove the `VERCEL_*` GitHub secrets.
+Done on 2026-10-02: `webuildnow.in` is on Cloudflare nameservers and served by the Worker. Remaining clean-up:
+
+1. Delete the Vercel project (or disconnect its Git integration) so it stops building, and remove the `VERCEL_*` GitHub secrets.
+2. Add the DNSSEC DS record at the registrar (see below).
+
+### Zone security (webuildnow.in)
+
+Configured in the Cloudflare dashboard / API, not in this repo. Re-check after any account change.
+
+| Setting | Value | Why |
+| :--- | :--- | :--- |
+| SSL/TLS mode | Full (strict) | No unauthenticated hop. |
+| Always Use HTTPS | On | Plain HTTP redirects at the edge. |
+| Minimum TLS | 1.2 (1.3 on) | Drops TLS 1.0/1.1. |
+| Edge HSTS | Off | The app already sends HSTS with preload; two sources can disagree. |
+| Managed rules | Cloudflare Managed Free Ruleset | Blocks common exploit payloads. |
+| Rate limiting rule | `otp-burst`: POST `/api/auth/send-otp`, 5 per 10 s per IP, block 10 s | Stops email-code bursts before the Worker runs or any email is sent. The app's hourly limits still apply. The Free plan has one rule slot. |
+| Custom rule | `block scanner probes`: `/.env*`, `/.git*`, `/wp-*`, `*.php`, `/phpmyadmin*`, TRACE/TRACK/CONNECT | Never valid here; blocked at the edge. |
+| Bot Fight Mode | On | Re-test Google sign-in and email OTP if login problems appear. |
+| Security level / Browser Integrity Check | Medium / On | Defaults, kept. |
+| DNSSEC | Enabled, pending | Becomes active once the DS record is added at the registrar (GoDaddy > DNS > DNSSEC): key tag `2371`, algorithm `13`, digest type `2`, digest `0B71A4AA698EA0C0804DA5FD525539AF0D19687C139390F3C2FA67EA8BCBA077`. |
+| workers.dev | Off for production (`workers_dev: false`) | `ossc-web.ossc.workers.dev` would bypass every rule above. PR preview URLs stay on. |
+
+Every custom domain on the Worker is listed in `wrangler.jsonc` `routes`: wrangler publishes custom domains with `override_scope`, so one added only in the dashboard is detached on the next deploy.
 
 ### Workers-specific behaviour
 
