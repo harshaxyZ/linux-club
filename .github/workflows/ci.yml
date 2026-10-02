@@ -49,6 +49,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # Catches syntax errors in the zone rules script before it reaches deploy.
+      - name: Check Cloudflare zone rules script
+        run: node scripts/cloudflare-zone-rules.mjs --print > /dev/null
+        env:
+          CLOUDFLARE_API_TOKEN: unused-for-print
+
       # Runs `next build` and then bundles it for Workers, so anything that
       # works on Node but not in workerd fails here instead of at deploy time.
       - name: Build for Cloudflare Workers

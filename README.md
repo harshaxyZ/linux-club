@@ -222,7 +222,7 @@ Done on 2026-10-02: `webuildnow.in` is on Cloudflare nameservers and served by t
 
 ### Zone security (webuildnow.in)
 
-Configured in the Cloudflare dashboard / API, not in this repo. Re-check after any account change.
+The managed ruleset, rate limit and custom rules for both zones are defined in `scripts/cloudflare-zone-rules.mjs` and applied by the production deploy (`node scripts/cloudflare-zone-rules.mjs` alone prints the plan). Edit the script, not the dashboard: the deploy overwrites those three phases. The other settings below (TLS, Bot Fight Mode, DNSSEC) are still set in the dashboard.
 
 | Setting | Value | Why |
 | :--- | :--- | :--- |
@@ -232,6 +232,7 @@ Configured in the Cloudflare dashboard / API, not in this repo. Re-check after a
 | Edge HSTS | Off | The app already sends HSTS with preload; two sources can disagree. |
 | Managed rules | Cloudflare Managed Free Ruleset | Blocks common exploit payloads. |
 | Rate limiting rule | `otp-burst`: POST `/api/auth/send-otp`, 5 per 10 s per IP, block 10 s | Stops email-code bursts before the Worker runs or any email is sent. The app's hourly limits still apply. The Free plan has one rule slot. |
+| Human check | `human check on pages`: Cloudflare managed challenge ("Verifying you are human") on page loads. Exempt: `/api/*`, `/_next/*`, `/auth/callback`, `/.well-known/*`, robots/sitemap/favicon, any path with a file extension, and verified bots (search engines, link previews) | Stops bots before they reach the sign-in and apply pages. Most people pass automatically; the `cf_clearance` cookie then skips it for the challenge passage (30 min). API calls are exempt because `fetch()` cannot show a challenge page. |
 | Custom rule | `block scanner probes`: `/.env*`, `/.git*`, `/wp-*`, `*.php`, `/phpmyadmin*`, TRACE/TRACK/CONNECT | Never valid here; blocked at the edge. |
 | Bot Fight Mode | On | Re-test Google sign-in and email OTP if login problems appear. |
 | Security level / Browser Integrity Check | Medium / On | Defaults, kept. |

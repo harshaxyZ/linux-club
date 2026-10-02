@@ -145,6 +145,11 @@ this file is the contract for code changes.
   behind the Cloudflare Access app `ossc-web PR previews`. They skip the zone
   WAF and edge rate limit and talk to production Supabase. Do not disable
   that app or widen its policy beyond named team emails.
+- Zone WAF, rate-limit and custom rules live in scripts/cloudflare-zone-rules.mjs,
+  applied on every production deploy. Change them there, never only in the
+  dashboard. Keep /api/*, /_next/*, /auth/callback and asset paths out of
+  the human-check challenge: etch() and the OAuth return cannot complete a
+  challenge page.
 - New public endpoints that send email or are cheap to abuse need a thought
   about edge rate limiting too; the Free plan's single rule is used by
   `/api/auth/send-otp`.

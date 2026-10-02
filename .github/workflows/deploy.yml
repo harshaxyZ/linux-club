@@ -53,3 +53,10 @@ jobs:
 
       - name: Build and deploy
         run: npm run deploy
+
+      # Zone security as code: WAF managed rules, the send-otp rate limit and
+      # custom rules (scanner block + the human-check challenge on pages) for
+      # webuildnow.in and ossc.quilonix.in. Source of truth is the script;
+      # dashboard-only edits to these phases are overwritten.
+      - name: Apply Cloudflare zone rules
+        run: node scripts/cloudflare-zone-rules.mjs --apply
