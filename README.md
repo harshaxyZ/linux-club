@@ -240,6 +240,15 @@ Configured in the Cloudflare dashboard / API, not in this repo. Re-check after a
 
 Every custom domain on the Worker is listed in `wrangler.jsonc` `routes`: wrangler publishes custom domains with `override_scope`, so one added only in the dashboard is detached on the next deploy.
 
+### Zone security (quilonix.in, for ossc.quilonix.in)
+
+This zone also hosts the separate quilonix.in site (`quilonix.in`, `www`, `*`, on Vercel), so app-specific rules are scoped to `http.host eq "ossc.quilonix.in"`:
+
+- Zone-wide: Always Use HTTPS on, minimum TLS 1.2, Cloudflare Managed Free Ruleset, DNSSEC enabled (pending DS record at the registrar: key tag `2371`, algorithm `13`, digest type `2`, digest `AC2FA0CBED63C88522C772F734AB366BA529768DBA826C5ECF049CDC29BF3D0D`).
+- SSL/TLS stays Full zone-wide; a configuration rule sets Full (strict) for `quilonix.in`, `www.quilonix.in` and `ossc.quilonix.in`, whose origin certificates were verified. Other wildcard subdomains are untouched.
+- `otp-burst` rate limit and the scanner-probe block, both limited to `ossc.quilonix.in`.
+- Bot Fight Mode is off: it is zone-wide only and would also apply to the other site.
+
 ### Workers-specific behaviour
 
 - **SMTP**: outbound port 25 is blocked on Workers, and sockets cannot be reused across requests, so `src/lib/email.ts` opens a fresh connection per send. Use `SMTP_PORT` 2525, 587 or 465.
