@@ -39,9 +39,9 @@ const FAQS = [
 export function Faq() {
   return (
     <Section id="faq" eyebrow="Questions" title="Before you apply">
-      <div className="max-w-3xl divide-y divide-border border-y border-border">
+      <div className="max-w-3xl space-y-3">
         {FAQS.map((item) => (
-          <details key={item.q} className="group py-1">
+          <details key={item.q} className="faq-item group minimal-card rounded-xl px-5">
             <summary className="flex items-center justify-between gap-4 py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span className="font-heading font-semibold text-ink text-base">{item.q}</span>
               <ChevronDown

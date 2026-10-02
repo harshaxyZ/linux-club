@@ -1,5 +1,6 @@
 import React from 'react';
 import { Section } from '../ui/Section';
+import { PopCard } from '../ui/PopCard';
 
 const WEEKS = [
   {
@@ -34,11 +35,11 @@ export function FirstMonth() {
     >
       <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {WEEKS.map((w) => (
-          <li key={w.week} className="minimal-card rounded-2xl p-6">
+          <PopCard as="li" key={w.week} className="p-6">
             <p className="font-mono text-xs font-medium text-accent">{w.week}</p>
             <h3 className="mt-3 font-heading font-bold text-ink text-base leading-snug">{w.title}</h3>
             <p className="mt-2 text-sm text-ink-muted leading-relaxed">{w.desc}</p>
-          </li>
+          </PopCard>
         ))}
       </ol>
     </Section>

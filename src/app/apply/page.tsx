@@ -361,7 +361,7 @@ export default function ApplyPage() {
               </div>
             </div>
           ) : (
-            <div className="minimal-card rounded-2xl p-6 sm:p-8">
+            <div className="minimal-card neo rounded-2xl p-6 sm:p-8">
               <div className="border-b border-border pb-6 mb-8 flex items-start justify-between gap-4">
                 <div>
                   <p className="font-mono text-xs font-medium text-accent uppercase tracking-[0.14em] mb-2">Step 2 of 2 · Your details</p>

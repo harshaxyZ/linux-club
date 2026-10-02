@@ -24,6 +24,9 @@
   --input-text: #F5F5F6;
   --input-placeholder: #6E6E77;
   --success: #34D399;
+  /* Second, playful colour for stickers and highlights. Always carries black text. */
+  --pop: #D4FF3A;
+  --pop-rgb: 212, 255, 58;
   /* RGB channels for colours used with Tailwind opacity modifiers (bg-accent/10).
      A plain var() colour silently drops the modifier, so those classes were never
      generated before. Keep each pair in sync. */
@@ -59,6 +62,8 @@ html.light {
   --input-text: #0A0A0B;
   --input-placeholder: #9A9AA3;
   --success: #047857;
+  --pop: #D4FF3A;
+  --pop-rgb: 212, 255, 58;
   --text-muted-rgb: 82, 82, 91;
   --text-subtle-rgb: 107, 107, 116;
   --success-rgb: 4, 120, 87;
@@ -116,6 +121,173 @@ body {
 /* Opt-in hover for cards that are links or invite exploration. */
 .card-hover:hover {
   border-color: var(--border-hover);
+}
+
+/* ---------------------------------------------------------------------------
+   Signature effects. CSS-first takes on Magic UI patterns (MIT): border beam,
+   shimmer button, spotlight card, gradient text, aurora. No animation library,
+   all GPU-friendly (transform/opacity or a registered custom property), and the
+   prefers-reduced-motion block at the bottom freezes every one of them.
+   ------------------------------------------------------------------------- */
+
+/* Ink line used by every neo element: near-white on the dark theme, near-black
+   on the light one, so borders and hard shadows always contrast the page. */
+:root { --ink-line: #F5F5F6; }
+html.light { --ink-line: #0A0A0B; }
+
+.neo {
+  border: 2px solid var(--ink-line);
+  box-shadow: 4px 4px 0 0 var(--ink-line);
+}
+.neo-sm {
+  border: 2px solid var(--ink-line);
+  box-shadow: 2px 2px 0 0 var(--ink-line);
+}
+
+/* Interactive neo: lifts on hover, presses flat into its shadow on click. */
+.neo-press {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.neo-press:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 0 var(--ink-line);
+}
+.neo-press:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 0 var(--ink-line);
+}
+
+/* Cards stay calm until hovered, then pick up the neo border and shadow. */
+.pop-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.pop-card:hover {
+  border-color: var(--ink-line);
+  transform: translate(-3px, -3px);
+  box-shadow: 6px 6px 0 0 rgb(var(--accent-rgb));
+}
+
+/* Sticker: tilted label in the pop colour. Black text on lime is 17:1. */
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--pop);
+  color: #0A0A0B;
+  border: 2px solid #0A0A0B;
+  box-shadow: 2px 2px 0 0 #0A0A0B;
+  border-radius: 9999px;
+  font-weight: 700;
+  transform: rotate(-2deg);
+}
+
+/* A word set in a tilted lime block, used once in the hero headline. */
+.mark {
+  display: inline-block;
+  background: var(--pop);
+  color: #0A0A0B;
+  padding: 0 0.18em 0.04em;
+  border-radius: 0.18em;
+  transform: rotate(-2deg);
+  box-shadow: 4px 4px 0 0 rgb(var(--accent-rgb));
+}
+
+/* Hand-drawn style underline under the rotating word. */
+.squiggle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='8' viewBox='0 0 40 8'%3E%3Cpath d='M0 4 Q5 0 10 4 T20 4 T30 4 T40 4' fill='none' stroke='%23F43F5E' stroke-width='2.5'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+  background-size: 20px 6px;
+  padding-bottom: 0.35em;
+}
+
+/* Open FAQ item picks up the neo border so the expanded answer stands out. */
+.faq-item {
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.faq-item[open] {
+  border: 2px solid var(--ink-line);
+  box-shadow: 3px 3px 0 0 rgb(var(--accent-rgb));
+}
+
+/* Gentle float for decorative stickers. */
+@keyframes float-y {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, -4deg)); }
+  50% { transform: translateY(-8px) rotate(var(--tilt, -4deg)); }
+}
+.float {
+  animation: float-y 5s ease-in-out infinite;
+}
+
+/* Film grain over the page for texture; tiny inline SVG, no request. */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html.light .grain::after {
+  opacity: 0.04;
+}
+/* Word rotator: four words plus a copy of the first, stacked. Each step slides
+   one word up; the last step lands on the copy, so restarting at 0 is seamless
+   instead of rewinding through every word. */
+@keyframes rotate-4 {
+  0%, 20% { transform: translateY(0); }
+  25%, 45% { transform: translateY(-20%); }
+  50%, 70% { transform: translateY(-40%); }
+  75%, 95% { transform: translateY(-60%); }
+  100% { transform: translateY(-80%); }
+}
+.rotator {
+  display: inline-flex;
+  height: 1.3em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.rotator-track {
+  display: flex;
+  flex-direction: column;
+  animation: rotate-4 10s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.rotator-track > span {
+  height: 1.3em;
+  line-height: 1.3em;
+}
+
+/* Blinking terminal cursor. */
+@keyframes caret-blink {
+  50% { opacity: 0; }
+}
+.caret::after {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: caret-blink 1.1s steps(1) infinite;
+}
+
+/* Infinite marquee. Content is duplicated in markup; the track moves by half. */
+@keyframes marquee-x {
+  to { transform: translateX(-50%); }
+}
+.marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-x 40s linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
 }
 
 /* Faint dot grid behind the hero, pure CSS (replaces the particle canvas). */

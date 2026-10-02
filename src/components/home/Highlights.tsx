@@ -1,6 +1,7 @@
 import React from 'react';
 import { ClipboardCheck, GitPullRequest, Layers, Sprout, Trophy } from 'lucide-react';
 import { Section } from '../ui/Section';
+import { PopCard } from '../ui/PopCard';
 import { SITE } from '../../lib/site';
 
 const TILES = [
@@ -45,7 +46,7 @@ function TerminalSnippet() {
         <span className="text-accent">$</span> sudo apt update && sudo apt install git{'\n'}
         <span className="text-accent">$</span> ssh-keygen -t ed25519{'\n'}
         <span className="text-accent">$</span> git switch -c my-first-pr{'\n'}
-        <span className="text-success">✓</span> <span className="text-ink">first internal PR merged</span>
+        <span className="text-success">✓</span> <span className="text-ink">first internal PR merged</span>{'\n'}<span className="text-accent">$</span> <span className="caret" />
       </pre>
     </div>
   );
@@ -60,7 +61,7 @@ export function Highlights() {
       intro={`A student-run technical club under the ${SITE.dept}. Daily two-hour sessions, three domain tracks, and every member scored individually each month.`}
     >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <article className="minimal-card rounded-2xl p-6 sm:p-8 md:col-span-2 grid sm:grid-cols-2 gap-6 items-center">
+        <PopCard className="p-6 sm:p-8 md:col-span-2 grid sm:grid-cols-2 gap-6 items-center">
           <div>
             <h3 className="font-heading font-bold text-ink text-xl">Ubuntu-first engineering</h3>
             <p className="mt-3 text-sm sm:text-[15px] text-ink-muted leading-relaxed">
@@ -69,16 +70,16 @@ export function Highlights() {
             </p>
           </div>
           <TerminalSnippet />
-        </article>
+        </PopCard>
 
         {TILES.map(({ icon: Icon, title, desc }) => (
-          <article key={title} className="minimal-card rounded-2xl p-6">
+          <PopCard key={title} className="p-6">
             <div className="h-10 w-10 rounded-lg bg-subsurface border border-border flex items-center justify-center text-accent">
               <Icon className="w-5 h-5" aria-hidden="true" />
             </div>
             <h3 className="mt-5 font-heading font-bold text-ink text-lg">{title}</h3>
             <p className="mt-2 text-sm text-ink-muted leading-relaxed">{desc}</p>
-          </article>
+          </PopCard>
         ))}
       </div>
     </Section>

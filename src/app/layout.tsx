@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '../components/theme/ThemeProvider';
 
@@ -12,6 +12,8 @@ import { SITE } from '../lib/site';
 // each covers every weight.
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
 const mono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-mono' });
+// Display face for headings only: expressive, still very legible at large sizes.
+const display = Bricolage_Grotesque({ subsets: ['latin'], display: 'swap', variable: '--font-display', axes: ['opsz'] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.appUrl),
@@ -57,7 +59,7 @@ export const viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} scroll-smooth`} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${display.variable} scroll-smooth`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -81,7 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body
-        className="min-h-screen bg-background text-ink font-body antialiased selection:bg-accent selection:text-accent-contrast"
+        className="grain min-h-screen bg-background text-ink font-body antialiased selection:bg-[var(--pop)] selection:text-[#0A0A0B]"
         suppressHydrationWarning
       >
         <a

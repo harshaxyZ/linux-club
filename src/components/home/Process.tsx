@@ -37,10 +37,10 @@ export function Process() {
           <li key={step.title} className="relative md:pr-6">
             {/* Connector line between steps on desktop. */}
             {i < STEPS.length - 1 && (
-              <span aria-hidden="true" className="hidden md:block absolute top-4 left-10 right-2 h-px bg-border" />
+              <span aria-hidden="true" className="hidden md:block absolute top-[18px] left-11 right-2 border-t-2 border-dashed border-borderHover" />
             )}
             <div className="flex md:block items-start gap-4">
-              <span className="relative z-10 shrink-0 h-8 w-8 rounded-full border border-accent/40 bg-background text-accent text-sm font-semibold flex items-center justify-center">
+              <span className="relative z-10 shrink-0 h-9 w-9 rounded-full neo-sm bg-[var(--pop)] !text-[#0A0A0B] text-sm font-extrabold flex items-center justify-center">
                 {i + 1}
               </span>
               <div className="md:mt-5">

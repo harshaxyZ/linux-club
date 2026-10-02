@@ -121,7 +121,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
   };
 
   return (
-    <div className="minimal-card rounded-3xl p-8 w-full max-w-md shadow-2xl">
+    <div className="minimal-card neo rounded-2xl p-7 sm:p-8 w-full max-w-md">
       <div className="w-12 h-12 rounded-2xl bg-accent/10 text-accent flex items-center justify-center mb-6 border border-accent/20">
         <Lock className="w-6 h-6" />
       </div>

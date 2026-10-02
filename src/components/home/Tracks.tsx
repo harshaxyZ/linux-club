@@ -1,6 +1,7 @@
 import React from 'react';
 import { Binary, Cpu, Server } from 'lucide-react';
 import { Section } from '../ui/Section';
+import { PopCard } from '../ui/PopCard';
 import { DOMAINS } from '../../lib/site';
 
 const ICONS = [Binary, Cpu, Server];
@@ -19,7 +20,7 @@ export function Tracks() {
         {DOMAINS.map((track, i) => {
           const Icon = ICONS[i % ICONS.length];
           return (
-            <article key={track.num} className="minimal-card rounded-2xl p-6 sm:p-7 flex flex-col">
+            <PopCard key={track.num} className="p-6 sm:p-7 flex flex-col">
               <div className="flex items-center justify-between">
                 <div className="h-10 w-10 rounded-lg bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
                   <Icon className="w-5 h-5" aria-hidden="true" />
@@ -37,7 +38,7 @@ export function Tracks() {
                   </li>
                 ))}
               </ul>
-            </article>
+            </PopCard>
           );
         })}
       </div>
