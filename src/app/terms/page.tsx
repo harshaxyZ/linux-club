@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { BackgroundGrid } from '../../components/ui/BackgroundGrid';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { SITE } from '../../lib/site';
 
@@ -11,7 +10,6 @@ export const dynamic = 'force-dynamic';
 export default function TermsPage() {
   return (
     <div className="min-h-screen flex flex-col bg-background font-body text-ink relative">
-      <BackgroundGrid />
       <Header />
       <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="max-w-3xl mx-auto">

@@ -2,13 +2,11 @@ import React from 'react';
 import Link from 'next/link';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
-import { BackgroundGrid } from '../components/ui/BackgroundGrid';
 import { Terminal, ArrowLeft, ArrowRight } from 'lucide-react';
 
 export default function NotFound() {
   return (
     <div className="min-h-screen flex flex-col bg-background font-body text-ink relative">
-      <BackgroundGrid />
       <Header />
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 relative z-10 py-16">
         <div className="minimal-card rounded-3xl p-8 sm:p-12 text-center shadow-2xl max-w-md w-full">

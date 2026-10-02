@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { BackgroundGrid } from '../../components/ui/BackgroundGrid';
 import { AuthGate } from '../../components/auth/AuthGate';
 import { ExternalLink, Trash2, ArrowLeft, Clock } from 'lucide-react';
 import Link from 'next/link';
@@ -74,7 +73,6 @@ export default function AccountPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background font-body text-ink relative">
-      <BackgroundGrid />
       <Header />
       <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="max-w-4xl mx-auto">

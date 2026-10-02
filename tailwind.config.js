@@ -11,36 +11,33 @@ module.exports = {
       colors: {
         background: 'var(--bg-main)',
         surface: 'var(--bg-surface)',
-        subsurface: 'var(--bg-subsurface)',
+        subsurface: 'rgb(var(--bg-subsurface-rgb) / <alpha-value>)',
         border: 'var(--border-color)',
         borderHover: 'var(--border-hover)',
         ink: {
           DEFAULT: 'var(--text-ink)',
-          muted: 'var(--text-muted)',
-          dark: 'var(--text-subtle)',
+          muted: 'rgb(var(--text-muted-rgb) / <alpha-value>)',
+          dark: 'rgb(var(--text-subtle-rgb) / <alpha-value>)',
         },
         accent: {
-          DEFAULT: 'var(--accent)',
+          // Channel form so opacity modifiers like bg-accent/10 work.
+          DEFAULT: 'rgb(var(--accent-rgb) / <alpha-value>)',
           hover: 'var(--accent-hover)',
           glow: 'var(--accent-glow)',
           contrast: 'var(--accent-contrast)',
           terminal: '#10B981',
         },
+        success: 'rgb(var(--success-rgb) / <alpha-value>)',
       },
+      // Variables are set by next/font in app/layout.tsx.
       fontFamily: {
-        heading: ['"Plus Jakarta Sans"', 'sans-serif'],
-        body: ['"Plus Jakarta Sans"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        heading: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        body: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
-      animation: {
-        'marquee': 'marquee 30s linear infinite',
-        'pulse-subtle': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-      },
-      keyframes: {
-        marquee: {
-          '0%': { transform: 'translateX(0%)' },
-          '100%': { transform: 'translateX(-50%)' },
-        },
+      maxWidth: {
+        content: '72rem',
       },
     },
   },

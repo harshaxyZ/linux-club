@@ -1,76 +1,88 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { ArrowRight, ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { TypewriterEffect } from '../ui/TypewriterEffect';
+import { ArrowRight, CalendarClock, Clock, MapPin, Users } from 'lucide-react';
+import { ButtonLink } from '../ui/Button';
+import { Eyebrow } from '../ui/Section';
+import { useApplicationWindow, WindowBadge } from '../ui/ApplicationWindow';
+import { SITE } from '../../lib/site';
+
+const FACTS = [
+  { icon: Clock, label: 'Sessions', value: `Daily, ${SITE.hours}` },
+  { icon: MapPin, label: 'Where', value: SITE.lab },
+  { icon: Users, label: 'Who', value: 'All branches, 1st to 4th year' },
+];
 
 export function Hero() {
+  const win = useApplicationWindow();
+  const closed = win?.state === 'closed';
+
   return (
-    <section className="relative min-h-[80vh] flex flex-col items-center justify-center pt-16 pb-16 sm:pt-20 sm:pb-20 overflow-hidden">
-      
-      {/* Ambient Crimson Glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[300px] bg-accent/[0.06] blur-[150px] rounded-full pointer-events-none" />
+    <section className="relative overflow-hidden">
+      <div className="absolute inset-0 bg-dots pointer-events-none" aria-hidden="true" />
+      <div className="relative max-w-content mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-16 sm:pt-24 sm:pb-24 grid lg:grid-cols-[1.15fr_0.85fr] gap-12 lg:gap-16 items-center">
+        <div className="animate-rise">
+          <Eyebrow className="mb-5">{SITE.name} · DBIT</Eyebrow>
+          <h1 className="font-heading font-extrabold text-ink text-[2.6rem] leading-[1.04] sm:text-6xl lg:text-[4.25rem] tracking-tight">
+            Engineering beyond
+            <br className="hidden sm:block" /> the <span className="text-accent">classroom.</span>
+          </h1>
+          <p className="mt-6 text-lg text-ink-muted leading-relaxed max-w-xl">
+            Ubuntu Linux, daily DSA practice and real open-source contributions. Mentored by a
+            10-member core team and evaluated every month.
+          </p>
+          <div className="mt-8 flex flex-col sm:flex-row gap-3">
+            <ButtonLink href="/apply" size="lg">
+              <span>{closed ? 'Check your application' : 'Apply now'}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </ButtonLink>
+            <ButtonLink href="/#process" variant="secondary" size="lg">
+              How selection works
+            </ButtonLink>
+          </div>
+          <p className="mt-5 text-sm text-ink-dark">Sign in with Google or an email code. No password to remember.</p>
+        </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 w-full">
-
-        {/* Main Headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="font-heading font-extrabold text-4xl sm:text-6xl lg:text-7xl tracking-tight leading-[1.08] max-w-4xl mx-auto text-ink"
+        <aside
+          aria-label="Registration details"
+          className="minimal-card rounded-2xl p-6 sm:p-7 animate-rise [animation-delay:120ms]"
         >
-          Engineering Beyond the Classroom{' '}
-          <span className="block mt-2 text-accent">
-            <TypewriterEffect
-              words={[
-                'Linux Systems',
-                'DSA Mastery',
-                'Open Source PRs',
-                'Kernel Internals',
-                'Production Web Apps',
-                'Competitive Code',
-              ]}
-            />
-          </span>
-        </motion.h1>
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-heading font-bold text-ink text-lg">Recruitment drive</p>
+            <WindowBadge summary={win} />
+          </div>
 
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-6 text-base sm:text-lg text-ink-muted leading-relaxed max-w-2xl mx-auto font-normal"
-        >
-          Master Ubuntu Linux, solve DSA daily, and contribute to real open-source software - mentored by a 10-member core team, evaluated monthly, representing DBIT at hackathons and GSoC.
-        </motion.p>
+          <div className="mt-5 flex items-start gap-3 rounded-xl bg-subsurface border border-border p-4">
+            <CalendarClock className="w-5 h-5 text-accent shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-sm">
+              {closed ? (
+                <p className="text-ink">Registration is closed. Follow the Discord for the next drive.</p>
+              ) : win?.deadline ? (
+                <>
+                  <p className="text-ink-muted">Applications close</p>
+                  <p className="text-ink font-semibold">{win.deadline} IST</p>
+                </>
+              ) : (
+                <p className="text-ink">Applications are open. The deadline is announced on Discord.</p>
+              )}
+            </div>
+          </div>
 
-        {/* Action CTAs */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4"
-        >
-          <Link
-            href="/apply"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover !text-accent-contrast font-mono font-bold text-xs uppercase tracking-wider px-8 py-3.5 rounded-xl shadow-lg shadow-accent/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <span>Sign In & Apply</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          <dl className="mt-5 divide-y divide-border">
+            {FACTS.map(({ icon: Icon, label, value }) => (
+              <div key={label} className="flex items-center gap-3 py-3 text-sm">
+                <Icon className="w-4 h-4 text-ink-dark shrink-0" aria-hidden="true" />
+                <dt className="text-ink-muted w-20 shrink-0">{label}</dt>
+                <dd className="text-ink font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
 
-          <a
-            href="#about"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-surface hover:bg-subsurface text-ink font-mono text-xs uppercase tracking-wider px-6 py-3.5 rounded-xl border border-border shadow-sm transition-all"
-          >
-            <span>Explore Tracks</span>
-            <ChevronRight className="w-4 h-4 text-ink-muted" />
-          </a>
-        </motion.div>
-
+          <p className="mt-4 pt-4 border-t border-border text-xs text-ink-dark leading-relaxed">
+            Register, take the screening test, interview if required, then the first monthly
+            evaluation confirms membership.
+          </p>
+        </aside>
       </div>
     </section>
   );

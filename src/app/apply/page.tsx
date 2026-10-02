@@ -3,11 +3,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { BackgroundGrid } from '../../components/ui/BackgroundGrid';
 import { AuthGate } from '../../components/auth/AuthGate';
+import { ApplyAside } from '../../components/apply/ApplyAside';
+import { buttonClasses } from '../../components/ui/Button';
 import {
   ArrowLeft, CheckCircle2, Plus, Trash2, Code2 as Github,
-  Globe as Linkedin, AlertCircle, Terminal, LogOut, Lock, MessageCircle,
+  Globe as Linkedin, AlertCircle, LogOut, Lock, MessageCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { createClient } from '../../lib/supabase/client';
@@ -271,43 +272,46 @@ export default function ApplyPage() {
     }
   };
 
+  // Sign-in and form get the side panel; closed/submitted/loading states are a single centred card.
+  const showAside = authChecked && !windowClosed && !(submitted || existingApp);
+
   return (
-    <div className="min-h-screen flex flex-col bg-background font-body text-ink relative selection:bg-accent selection:text-accent-contrast transition-colors duration-200">
-      <BackgroundGrid />
+    <div className="min-h-screen flex flex-col">
       <Header showNav={false} />
-      <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="max-w-3xl mx-auto">
-          <Link href="/" className="inline-flex items-center gap-2 text-xs font-mono text-ink-muted hover:text-ink transition-colors mb-8">
-            <ArrowLeft className="w-4 h-4 text-accent" />
-            <span>Back to Home</span>
+      <main id="main" className="flex-1 py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
+        <div className={showAside ? 'max-w-content mx-auto grid gap-8 lg:gap-10 lg:grid-cols-[minmax(0,1fr)_320px] items-start' : 'max-w-2xl mx-auto'}>
+          <div className="min-w-0">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm text-ink-muted hover:text-ink transition-colors mb-8">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Back to home</span>
           </Link>
 
           {!authChecked ? (
-            <div className="minimal-card rounded-3xl p-12 text-center text-sm font-mono text-ink-muted">Checking sign-in…</div>
+            <div className="minimal-card rounded-2xl p-12 text-center text-sm text-ink-muted" role="status">Checking sign-in…</div>
           ) : windowClosed ? (
             <div className="minimal-card rounded-3xl p-8 sm:p-12 text-center shadow-2xl flex flex-col items-center">
               <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-6 border border-amber-500/20">
                 <Lock className="w-8 h-8" aria-hidden="true" />
               </div>
-              <span className="font-mono text-xs text-amber-500 uppercase tracking-widest mb-2">{'// Registration closed'}</span>
+              <span className="font-mono text-xs text-amber-500 uppercase tracking-widest mb-2">Registration closed</span>
               <h1 className="font-heading font-extrabold text-ink text-3xl sm:text-4xl tracking-tight">
                 Applications are closed
               </h1>
               <p className="text-sm text-ink-muted mt-4 max-w-lg leading-relaxed">{closedMessage}</p>
               <div className="mt-8 flex flex-wrap gap-4 justify-center">
-                <Link href="/" className="bg-surface hover:bg-subsurface border border-border text-ink text-xs font-mono font-semibold px-6 py-3 rounded-xl">Return Home</Link>
-                <Link href="/account" className="bg-accent !text-accent-contrast text-xs font-mono font-semibold px-6 py-3 rounded-xl">My Application</Link>
+                <Link href="/" className="bg-surface hover:bg-subsurface border border-border text-ink text-sm font-semibold px-5 py-3 rounded-xl">Return Home</Link>
+                <Link href="/account" className="bg-accent !text-accent-contrast text-sm font-semibold px-5 py-3 rounded-xl">My Application</Link>
               </div>
             </div>
           ) : !user ? (
-            <div className="flex flex-col items-center">
-              <div className="text-center mb-6">
-                <span className="font-mono text-xs text-accent uppercase tracking-widest">{'// Step 1 - Sign in'}</span>
-                <h1 className="font-heading font-extrabold text-ink text-3xl mt-1">Sign in to apply</h1>
-                <p className="text-sm text-ink-muted mt-2">Google or an email passcode. Your name and email are prefilled after sign-in.</p>
+            <div className="flex flex-col items-start">
+              <div className="mb-6">
+                <span className="font-mono text-xs font-medium text-accent uppercase tracking-[0.14em]">Step 1 of 2 · Sign in</span>
+                <h1 className="font-heading font-extrabold text-ink text-3xl sm:text-4xl tracking-tight mt-2">Apply for membership</h1>
+                <p className="text-base text-ink-muted mt-3 max-w-lg">Sign in first with Google or an email code. Your application is linked to that address, and your email is filled in for you.</p>
               </div>
               {pageError && (
-                <div className="mb-4 max-w-md w-full p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-mono flex items-center gap-2">
+                <div className="mb-4 max-w-md w-full p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{pageError}</span>
                 </div>
@@ -323,7 +327,7 @@ export default function ApplyPage() {
               <div className="w-16 h-16 rounded-2xl bg-accent/10 text-accent flex items-center justify-center mb-6 border border-accent/20">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <span className="font-mono text-xs text-accent uppercase tracking-widest mb-2">{'// Application Logged'}</span>
+              <span className="font-mono text-xs text-accent uppercase tracking-widest mb-2">Application received</span>
               <h1 className="font-heading font-extrabold text-ink text-3xl sm:text-4xl tracking-tight">
                 {submitted ? 'Application Submitted' : 'Already Applied'}
               </h1>
@@ -342,38 +346,35 @@ export default function ApplyPage() {
                 <span>Join the WhatsApp group</span>
               </a>
               {submitted && (
-                <p className="mt-3 text-[11px] font-mono text-ink-muted" aria-live="polite">
+                <p className="mt-3 text-sm text-ink-muted" aria-live="polite">
                   Opening WhatsApp now. If it does not open, use the button above.
                 </p>
               )}
 
-              <p className="mt-6 text-xs font-mono text-ink-muted">Signed in as {user.email}</p>
+              <p className="mt-6 text-sm text-ink-muted">Signed in as {user.email}</p>
               <div className="mt-6 flex flex-wrap gap-4 justify-center">
-                <Link href="/" className="bg-surface hover:bg-subsurface border border-border text-ink text-xs font-mono font-semibold px-6 py-3 rounded-xl">Return Home</Link>
-                <Link href="/account" className="bg-surface hover:bg-subsurface border border-border text-ink text-xs font-mono font-semibold px-6 py-3 rounded-xl">My Application</Link>
-                <button onClick={signOut} className="text-xs font-mono text-ink-muted hover:text-ink px-4 cursor-pointer inline-flex items-center gap-1.5">
+                <Link href="/" className="bg-surface hover:bg-subsurface border border-border text-ink text-sm font-semibold px-5 py-3 rounded-xl">Return Home</Link>
+                <Link href="/account" className="bg-surface hover:bg-subsurface border border-border text-ink text-sm font-semibold px-5 py-3 rounded-xl">My Application</Link>
+                <button onClick={signOut} className="text-sm text-ink-muted hover:text-ink px-4 cursor-pointer inline-flex items-center gap-1.5">
                   <LogOut className="w-3.5 h-3.5" /> Sign out
                 </button>
               </div>
             </div>
           ) : (
-            <div className="minimal-card rounded-3xl p-6 sm:p-10 shadow-2xl">
+            <div className="minimal-card rounded-2xl p-6 sm:p-8">
               <div className="border-b border-border pb-6 mb-8 flex items-start justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-mono text-accent uppercase tracking-wider mb-1">
-                    <Terminal className="w-3.5 h-3.5" />
-                    <span>{'// Step 2 - Application Form'}</span>
-                  </div>
-                  <h1 className="font-heading font-extrabold text-ink text-2xl sm:text-4xl tracking-tight">Apply for Membership</h1>
+                  <p className="font-mono text-xs font-medium text-accent uppercase tracking-[0.14em] mb-2">Step 2 of 2 · Your details</p>
+                  <h1 className="font-heading font-extrabold text-ink text-2xl sm:text-3xl tracking-tight">Apply for membership</h1>
                   <p className="text-xs sm:text-sm text-ink-muted mt-2">Signed in as <span className="text-ink font-mono">{user.email}</span>. Your application is linked to this address.</p>
                 </div>
-                <button onClick={signOut} className="text-xs font-mono text-ink-muted hover:text-ink shrink-0 cursor-pointer inline-flex items-center gap-1.5">
+                <button onClick={signOut} className="text-sm text-ink-muted hover:text-ink shrink-0 cursor-pointer inline-flex items-center gap-1.5">
                   <LogOut className="w-3.5 h-3.5" /> Sign out
                 </button>
               </div>
 
               {errorMsg && (
-                <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-mono flex items-center gap-2.5">
+                <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm flex items-center gap-2.5">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
@@ -381,13 +382,13 @@ export default function ApplyPage() {
 
               <form onSubmit={handleSubmit} className="space-y-6" autoComplete="on">
                 <div>
-                  <label className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">Full Name *</label>
+                  <label className="block text-sm font-semibold text-ink mb-2">Full Name *</label>
                   <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Enter your full name"
                     className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none focus:border-accent" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">Academic Year *</label>
+                    <label className="block text-sm font-semibold text-ink mb-2">Academic Year *</label>
                     <select required value={year} onChange={(e) => setYear(e.target.value)}
                       className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm text-ink focus:outline-none focus:border-accent">
                       <option value="" disabled>-- Select --</option>
@@ -398,14 +399,14 @@ export default function ApplyPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">Section *</label>
+                    <label className="block text-sm font-semibold text-ink mb-2">Section *</label>
                     <input type="text" required value={section} onChange={(e) => setSection(e.target.value.toUpperCase())} placeholder="e.g. A"
                       className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm text-ink uppercase focus:outline-none focus:border-accent" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label htmlFor="student-id" className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">
+                    <label htmlFor="student-id" className="block text-sm font-semibold text-ink mb-2">
                       {studentIdLabel(year)} *
                     </label>
                     {year === '1st' ? (
@@ -416,7 +417,7 @@ export default function ApplyPage() {
                           placeholder="College registration number"
                           aria-describedby="student-id-hint"
                           className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm font-mono text-ink uppercase focus:outline-none focus:border-accent" />
-                        <p id="student-id-hint" className="mt-1.5 text-[11px] font-mono text-ink-muted">
+                        <p id="student-id-hint" className="mt-1.5 text-xs text-ink-muted">
                           First years have no USN yet, so give the registration number from your admission slip.
                         </p>
                       </>
@@ -455,7 +456,7 @@ export default function ApplyPage() {
                             aria-invalid={usnError ? 'true' : undefined}
                             className="flex-1 min-w-0 px-3 py-3.5 bg-transparent text-sm font-mono text-ink uppercase tracking-wider placeholder:text-ink-muted/50 focus:outline-none disabled:opacity-60" />
                         </div>
-                        <p id="student-id-hint" className={`mt-1.5 text-[11px] font-mono leading-relaxed ${usnError ? 'text-amber-500' : 'text-ink-muted'}`}>
+                        <p id="student-id-hint" className={`mt-1.5 text-xs leading-relaxed ${usnError ? 'text-amber-500' : 'text-ink-muted'}`}>
                           {usnError
                             ? usnError
                             : !year
@@ -466,7 +467,7 @@ export default function ApplyPage() {
                     )}
                   </div>
                   <div>
-                    <label htmlFor="branch" className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">Branch *</label>
+                    <label htmlFor="branch" className="block text-sm font-semibold text-ink mb-2">Branch *</label>
                     <select id="branch" required value={course}
                       onChange={(e) => { setCourse(e.target.value); setBranchFromUsn(false); }}
                       aria-describedby="branch-hint"
@@ -483,7 +484,7 @@ export default function ApplyPage() {
                       <option value="CIVIL">Civil</option>
                       <option value="Others">Other</option>
                     </select>
-                    <p id="branch-hint" className="mt-1.5 text-[11px] font-mono text-ink-muted">
+                    <p id="branch-hint" className="mt-1.5 text-xs text-ink-muted">
                       {branchFromUsn
                         ? `Filled from your USN code ${usnSuffix.slice(0, 2)}. Change it here if that is wrong.`
                         : year === '1st'
@@ -494,7 +495,7 @@ export default function ApplyPage() {
                 </div>
                 {course === 'Others' && (
                   <div>
-                    <label className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">Specify Branch *</label>
+                    <label className="block text-sm font-semibold text-ink mb-2">Specify Branch *</label>
                     <input type="text" required value={courseOther} onChange={(e) => setCourseOther(e.target.value)}
                       className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm text-ink focus:outline-none focus:border-accent" />
                   </div>
@@ -514,16 +515,16 @@ export default function ApplyPage() {
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">Email *</label>
+                    <label className="block text-sm font-semibold text-ink mb-2">Email *</label>
                     <input type="email" required value={email} readOnly aria-readonly="true" placeholder="you@example.com"
                       aria-describedby="email-locked-hint"
                       className="w-full px-4 py-3.5 rounded-xl border border-border bg-subsurface text-sm text-ink-muted cursor-not-allowed focus:outline-none" />
-                    <p id="email-locked-hint" className="mt-1.5 text-[11px] font-mono text-ink-muted">
+                    <p id="email-locked-hint" className="mt-1.5 text-xs text-ink-muted">
                       Locked to your verified sign-in address. Sign in with a different account to change it.
                     </p>
                   </div>
                   <div>
-                    <label htmlFor="phone" className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">Phone *</label>
+                    <label htmlFor="phone" className="block text-sm font-semibold text-ink mb-2">Phone *</label>
                     <input id="phone" type="tel" required inputMode="numeric" autoComplete="tel" maxLength={10}
                       pattern="[6-9][0-9]{9}"
                       value={phone}
@@ -538,14 +539,14 @@ export default function ApplyPage() {
                       placeholder="10-digit mobile"
                       aria-describedby="phone-hint"
                       className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm font-mono text-ink focus:outline-none focus:border-accent" />
-                    <p id="phone-hint" className="mt-1.5 text-[11px] font-mono text-ink-muted">
+                    <p id="phone-hint" className="mt-1.5 text-xs text-ink-muted">
                       Digits only. A pasted +91 or 0 prefix is removed automatically. {phone.length}/10
                     </p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
-                    <label htmlFor="github-handle" className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <label htmlFor="github-handle" className="block text-sm font-semibold text-ink mb-2 flex items-center gap-1.5">
                       <Github className="w-3.5 h-3.5" /><span>GitHub username (optional)</span>
                     </label>
                     <div className="flex items-stretch rounded-xl border border-border bg-surface focus-within:border-accent overflow-hidden">
@@ -559,12 +560,12 @@ export default function ApplyPage() {
                         aria-describedby="github-hint"
                         className="flex-1 min-w-0 px-3 py-3.5 bg-transparent text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none" />
                     </div>
-                    <p id="github-hint" className="mt-1.5 text-[11px] font-mono text-ink-muted">
+                    <p id="github-hint" className="mt-1.5 text-xs text-ink-muted">
                       Username only. Letters, digits and single hyphens.
                     </p>
                   </div>
                   <div>
-                    <label htmlFor="linkedin-handle" className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <label htmlFor="linkedin-handle" className="block text-sm font-semibold text-ink mb-2 flex items-center gap-1.5">
                       <Linkedin className="w-3.5 h-3.5 text-accent" /><span>LinkedIn (optional)</span>
                     </label>
                     <div className="flex items-stretch rounded-xl border border-border bg-surface focus-within:border-accent overflow-hidden">
@@ -580,9 +581,9 @@ export default function ApplyPage() {
                   </div>
                 </div>                <div className="space-y-4 pt-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-mono font-semibold text-ink uppercase tracking-wider">Extra Profiles (max 3)</label>
+                    <label className="text-sm font-semibold text-ink">Extra Profiles (max 3)</label>
                     {extraLinks.length < 3 && (
-                      <button type="button" onClick={addExtraLink} className="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline cursor-pointer">
+                      <button type="button" onClick={addExtraLink} className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline cursor-pointer">
                         <Plus className="w-3.5 h-3.5" /><span>Add Link</span>
                       </button>
                     )}
@@ -603,11 +604,11 @@ export default function ApplyPage() {
                   ))}
                 </div>
                 <div>
-                  <label className="block text-xs font-mono font-semibold text-ink uppercase tracking-wider mb-2">Why join? * (min 20 chars)</label>
+                  <label className="block text-sm font-semibold text-ink mb-2">Why join? * (min 20 chars)</label>
                   <textarea required rows={4} maxLength={1000} value={aboutText} onChange={(e) => setAboutText(e.target.value)}
                     placeholder="Linux, DSA, open source, hackathons…"
                     className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm text-ink resize-none focus:outline-none focus:border-accent" />
-                  <div className="text-right text-[10px] font-mono text-ink-muted mt-1">{aboutText.length} / 1000</div>
+                  <div className="text-right text-xs text-ink-dark mt-1">{aboutText.length} / 1000</div>
                 </div>
                 <label className="flex items-start gap-2.5 text-xs text-ink-muted leading-relaxed cursor-pointer select-none bg-subsurface border border-border rounded-xl p-4">
                   <input
@@ -625,12 +626,14 @@ export default function ApplyPage() {
                   </span>
                 </label>
                 <button type="submit" disabled={loading}
-                  className="w-full bg-accent hover:bg-accent-hover !text-accent-contrast text-xs font-mono font-bold uppercase tracking-wider py-4 rounded-xl shadow-lg transition-all disabled:opacity-50 cursor-pointer">
-                  {loading ? 'Submitting…' : 'Submit Application →'}
+                  className={buttonClasses('primary', 'lg', 'w-full')}>
+                  {loading ? 'Submitting…' : 'Submit application'}
                 </button>
               </form>
             </div>
           )}
+          </div>
+          {showAside && <ApplyAside />}
         </div>
       </main>
       <Footer />

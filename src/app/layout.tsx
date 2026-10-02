@@ -1,16 +1,23 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import { ScrollProgressBar } from '../components/ui/ScrollProgressBar';
 import { ThemeProvider } from '../components/theme/ThemeProvider';
 
 import { SITE } from '../lib/site';
+
+// Self-hosted at build time by next/font: no render-blocking request to Google
+// Fonts, no third-party origin in the CSP, and size-adjusted fallbacks so text
+// does not jump when the web font arrives. Both are variable fonts, so one file
+// each covers every weight.
+const sans = Plus_Jakarta_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
+const mono = JetBrains_Mono({ subsets: ['latin'], display: 'swap', variable: '--font-mono' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.appUrl),
   title: 'OpenSource Students Club - DBIT',
   description:
-    'Student-run Linux, DSA, and open source club at Don Bosco Institute of Technology. Daily sessions 4-6 PM, Lab A-306/A-228. Registration → test → interview → monthly evaluation.',
+    'Student-run Linux, DSA, and open source club at Don Bosco Institute of Technology. Daily sessions 4-6 PM, Lab A-306/A-228. Registration, test, interview, monthly evaluation.',
   // Favicon and apple-touch-icon come from the app/icon.png and
   // app/apple-icon.png file conventions, which Next fingerprints with a content
   // hash - so a changed logo busts the browser cache on its own.
@@ -43,21 +50,15 @@ export const viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F8FAFC' },
-    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+    { media: '(prefers-color-scheme: light)', color: '#FAFAFA' },
+    { media: '(prefers-color-scheme: dark)', color: '#0B0B0C' },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${mono.variable} scroll-smooth`} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -80,13 +81,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body
-        className="min-h-screen bg-background text-ink antialiased selection:bg-accent selection:text-accent-contrast transition-colors duration-200"
+        className="min-h-screen bg-background text-ink font-body antialiased selection:bg-accent selection:text-accent-contrast"
         suppressHydrationWarning
       >
-        <ThemeProvider>
-          <ScrollProgressBar />
-          {children}
-        </ThemeProvider>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-accent focus:text-accent-contrast focus:font-semibold"
+        >
+          Skip to content
+        </a>
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

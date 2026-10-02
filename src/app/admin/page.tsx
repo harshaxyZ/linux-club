@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Logo } from '../../components/ui/Logo';
-import { BackgroundGrid } from '../../components/ui/BackgroundGrid';
 import { AuthGate } from '../../components/auth/AuthGate';
 import {
   Search, UserPlus, LogOut, Lock, AlertCircle,
@@ -269,7 +268,6 @@ export default function AdminPage() {
   if (!authed) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-4 relative">
-        <BackgroundGrid />
         <div className="relative z-10 flex flex-col items-center">
           <Link href="/" className="mb-6 text-xs font-mono text-ink-muted hover:text-ink flex items-center gap-1.5">
             <ArrowLeft className="w-3.5 h-3.5" /><span>Back</span>
@@ -289,7 +287,6 @@ export default function AdminPage() {
   if (!isAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-4 relative">
-        <BackgroundGrid />
         <div className="minimal-card rounded-3xl p-8 max-w-md text-center relative z-10">
           <Lock className="w-8 h-8 text-accent mx-auto mb-4" />
           <h1 className="font-heading font-extrabold text-xl text-ink">Access denied</h1>
@@ -304,8 +301,7 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background font-body text-ink relative">
-      <BackgroundGrid />
-      <header className="border-b border-border sticky top-0 z-40 backdrop-blur-xl">
+      <header className="site-header border-b border-border sticky top-0 z-40 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/"><Logo showText={false} /></Link>
