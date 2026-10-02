@@ -2,7 +2,6 @@ import React from 'react';
 import Link from 'next/link';
 import { Header } from '../../components/layout/Header';
 import { Footer } from '../../components/layout/Footer';
-import { BackgroundGrid } from '../../components/ui/BackgroundGrid';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { SITE } from '../../lib/site';
 
@@ -11,7 +10,6 @@ export const dynamic = 'force-dynamic';
 export default function TermsPage() {
   return (
     <div className="min-h-screen flex flex-col bg-background font-body text-ink relative">
-      <BackgroundGrid />
       <Header />
       <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="max-w-3xl mx-auto">
@@ -73,7 +71,7 @@ export default function TermsPage() {
             </div>
 
             <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row gap-4">
-              <Link href="/apply" className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover !text-accent-contrast font-mono font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-xl">
+              <Link href="/apply" className="inline-flex items-center justify-center gap-2 bg-accent-fill hover:bg-accent-fill-hover !text-white font-mono font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-xl">
                 <span>Sign In &amp; Apply</span>
               </Link>
               <Link href="/privacy" className="inline-flex items-center justify-center gap-2 bg-surface hover:bg-subsurface border border-border text-ink font-mono text-xs uppercase tracking-wider px-6 py-3.5 rounded-xl">

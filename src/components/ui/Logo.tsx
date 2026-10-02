@@ -39,7 +39,9 @@ export function Logo({
       </div>
 
       {showText && (
-        <>
+        // Hidden below 400px: badge + wordmark + theme toggle + Apply did not fit
+        // on small phones and pushed the Apply button off-screen.
+        <span className={size === 'lg' ? 'inline-flex' : 'hidden min-[400px]:inline-flex'}>
           {/* Light mode: club name and tagline recoloured dark so they are legible
               on a light page. The OSSC letter gradient is untouched. */}
           <Image
@@ -60,7 +62,7 @@ export function Logo({
             priority
             className={`${ribbon} w-auto object-contain hidden dark:block transition-transform duration-300 group-hover:scale-[1.02] [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.55))]`}
           />
-        </>
+        </span>
       )}
     </div>
   );

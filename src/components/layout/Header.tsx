@@ -1,80 +1,65 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Logo } from '../ui/Logo';
 import { ArrowRight, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../theme/ThemeProvider';
+import { buttonClasses } from '../ui/Button';
+
+const NAV = [
+  { href: '/#tracks', label: 'Tracks' },
+  { href: '/#process', label: 'How it works' },
+  { href: '/#first-month', label: 'First month' },
+  { href: '/#faq', label: 'FAQ' },
+];
 
 export function Header({ showNav = true }: { showNav?: boolean }) {
   const { theme, toggleTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
+  // The theme is only known on the client; render a neutral icon until then
+  // so server and client markup match.
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const label = mounted && theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-xl border-b transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center">
+    <header className="site-header sticky top-0 z-50 backdrop-blur-xl border-b">
+      <div className="max-w-content mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center rounded-lg" aria-label="OSSC home">
           <Logo />
         </Link>
 
-        {/* Navigation Links */}
         {showNav && (
-        <nav className="hidden md:flex items-center gap-8">
-          <Link
-            href="/#about"
-            className="text-xs font-mono uppercase tracking-wider text-ink-muted hover:text-ink transition-colors"
-          >
-            About
-          </Link>
-          <Link
-            href="/#focus-areas"
-            className="text-xs font-mono uppercase tracking-wider text-ink-muted hover:text-ink transition-colors"
-          >
-            Tracks
-          </Link>
-          <Link
-            href="/#events"
-            className="text-xs font-mono uppercase tracking-wider text-ink-muted hover:text-ink transition-colors"
-          >
-            Events
-          </Link>
-          <Link
-            href="/#roadmap"
-            className="text-xs font-mono uppercase tracking-wider text-ink-muted hover:text-ink transition-colors"
-          >
-            Roadmap
-          </Link>
-        </nav>
+          <nav aria-label="Main" className="hidden md:flex items-center gap-1">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="px-3 py-2 rounded-lg text-sm font-medium text-ink-muted hover:text-ink hover:bg-subsurface transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         )}
 
-        {/* Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Theme Toggle Button */}
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={mounted && theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            title={mounted && theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="p-2 rounded-lg border border-border bg-surface hover:bg-subsurface text-ink-muted hover:text-ink transition-colors flex items-center justify-center cursor-pointer shadow-sm"
+            aria-label={label}
+            title={label}
+            className="h-9 w-9 rounded-lg border border-border bg-surface hover:bg-subsurface text-ink-muted hover:text-ink transition-colors flex items-center justify-center cursor-pointer"
           >
-            {mounted && theme === 'light' ? (
-              <Moon className="w-4 h-4 text-slate-700 hover:text-slate-900 transition-colors" />
-            ) : (
-              <Sun className="w-4 h-4 text-amber-400 hover:text-amber-300 transition-colors" />
-            )}
+            {mounted && theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
-
-          {/* Action CTA */}
-          <Link
-            href="/apply"
-            className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover !text-accent-contrast font-mono font-bold text-xs uppercase tracking-wider px-4 sm:px-5 py-2.5 rounded-lg shadow-lg shadow-accent/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <span>Apply Now</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+          <Link href="/apply" className={buttonClasses('primary', 'sm')}>
+            <span>Apply</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
       </div>

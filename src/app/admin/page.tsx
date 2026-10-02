@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Logo } from '../../components/ui/Logo';
-import { BackgroundGrid } from '../../components/ui/BackgroundGrid';
 import { AuthGate } from '../../components/auth/AuthGate';
 import {
   Search, UserPlus, LogOut, Lock, AlertCircle,
@@ -269,7 +268,6 @@ export default function AdminPage() {
   if (!authed) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-4 relative">
-        <BackgroundGrid />
         <div className="relative z-10 flex flex-col items-center">
           <Link href="/" className="mb-6 text-xs font-mono text-ink-muted hover:text-ink flex items-center gap-1.5">
             <ArrowLeft className="w-3.5 h-3.5" /><span>Back</span>
@@ -289,7 +287,6 @@ export default function AdminPage() {
   if (!isAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-4 relative">
-        <BackgroundGrid />
         <div className="minimal-card rounded-3xl p-8 max-w-md text-center relative z-10">
           <Lock className="w-8 h-8 text-accent mx-auto mb-4" />
           <h1 className="font-heading font-extrabold text-xl text-ink">Access denied</h1>
@@ -304,8 +301,7 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background font-body text-ink relative">
-      <BackgroundGrid />
-      <header className="border-b border-border sticky top-0 z-40 backdrop-blur-xl">
+      <header className="site-header border-b border-border sticky top-0 z-40 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link href="/"><Logo showText={false} /></Link>
@@ -515,7 +511,7 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={savingId === rejectFor}
-                  className="flex-1 inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover !text-accent-contrast font-mono font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl disabled:opacity-60 cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-2 bg-accent-fill hover:bg-accent-fill-hover !text-white font-mono font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl disabled:opacity-60 cursor-pointer"
                 >
                   {savingId === rejectFor ? 'Sending...' : 'Reject & send email'}
                 </button>
@@ -557,7 +553,7 @@ export default function AdminPage() {
                   className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm" />
                 <div className="flex justify-end gap-3 pt-4 border-t border-border">
                   <button type="button" onClick={() => setInviteOpen(false)} className="px-4 py-2 text-xs font-mono text-ink-muted cursor-pointer">Cancel</button>
-                  <button type="submit" disabled={inviteLoading} className="bg-accent !text-accent-contrast font-mono font-bold text-xs px-5 py-2.5 rounded-xl disabled:opacity-50 cursor-pointer">
+                  <button type="submit" disabled={inviteLoading} className="bg-accent-fill !text-white font-mono font-bold text-xs px-5 py-2.5 rounded-xl disabled:opacity-50 cursor-pointer">
                     {inviteLoading ? 'Sending…' : 'Send Invitation →'}
                   </button>
                 </div>

@@ -1,76 +1,85 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { ArrowRight, ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { TypewriterEffect } from '../ui/TypewriterEffect';
+import { ArrowRight, Clock, MapPin, Users } from 'lucide-react';
+import { HeroTerminal } from './HeroTerminal';
+import { TypingWords } from '../ui/TypingWords';
+import { ButtonLink } from '../ui/Button';
+import { useApplicationWindow, WindowBadge } from '../ui/ApplicationWindow';
+import { SITE } from '../../lib/site';
+
+const FACTS = [
+  { icon: Clock, label: 'Sessions', value: 'Daily, 4-6 PM' },
+  { icon: MapPin, label: 'Where', value: 'Lab A-306 / A-228' },
+  { icon: Users, label: 'Who', value: 'All branches, 1st-4th year' },
+];
+
+// Typed one after another in the hero subheading.
+const ROTATING = ['Ubuntu Linux', 'daily DSA', 'open source', 'AI agents'];
 
 export function Hero() {
+  const win = useApplicationWindow();
+  const closed = win?.state === 'closed';
+
   return (
-    <section className="relative min-h-[80vh] flex flex-col items-center justify-center pt-16 pb-16 sm:pt-20 sm:pb-20 overflow-hidden">
-      
-      {/* Ambient Crimson Glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[300px] bg-accent/[0.06] blur-[150px] rounded-full pointer-events-none" />
+    <section className="relative overflow-hidden">
+      <div className="absolute inset-0 bg-dots pointer-events-none" aria-hidden="true" />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 w-full">
+      <div className="relative max-w-content mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-20 sm:pb-20 grid lg:grid-cols-[1.2fr_0.8fr] gap-10 lg:gap-12 items-center">
+        <div>
+          <div className="animate-rise flex flex-wrap items-center gap-3">
+            <span className="sticker px-3 py-1 text-xs uppercase tracking-wide">
+              {closed ? 'Next drive soon' : 'Recruitment is live'}
+            </span>
+            <span className="text-sm font-medium text-ink-muted">{SITE.name} · DBIT</span>
+          </div>
 
-        {/* Main Headline */}
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="font-heading font-extrabold text-4xl sm:text-6xl lg:text-7xl tracking-tight leading-[1.08] max-w-4xl mx-auto text-ink"
-        >
-          Engineering Beyond the Classroom{' '}
-          <span className="block mt-2 text-accent">
-            <TypewriterEffect
-              words={[
-                'Linux Systems',
-                'DSA Mastery',
-                'Open Source PRs',
-                'Kernel Internals',
-                'Production Web Apps',
-                'Competitive Code',
-              ]}
-            />
-          </span>
-        </motion.h1>
+          <h1 className="animate-rise [animation-delay:60ms] mt-7 font-heading font-extrabold text-ink text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-7xl tracking-tight">
+            Engineering beyond the <span className="mark">classroom</span>
+          </h1>
 
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-6 text-base sm:text-lg text-ink-muted leading-relaxed max-w-2xl mx-auto font-normal"
-        >
-          Master Ubuntu Linux, solve DSA daily, and contribute to real open-source software - mentored by a 10-member core team, evaluated monthly, representing DBIT at hackathons and GSoC.
-        </motion.p>
+          <p className="animate-rise [animation-delay:120ms] mt-7 text-xl sm:text-2xl font-heading font-bold text-ink">
+            Daily sessions in{' '}
+            <TypingWords words={ROTATING} className="squiggle text-accent" />
+          </p>
+          <p className="animate-rise [animation-delay:160ms] mt-4 text-base sm:text-lg text-ink-muted leading-relaxed max-w-xl">
+            Mentored by a 10-member core team. Real pull requests, not slides. A fair score every month.
+          </p>
 
-        {/* Action CTAs */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4"
-        >
-          <Link
-            href="/apply"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover !text-accent-contrast font-mono font-bold text-xs uppercase tracking-wider px-8 py-3.5 rounded-xl shadow-lg shadow-accent/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <span>Sign In & Apply</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          <div className="animate-rise [animation-delay:220ms] mt-9 flex flex-col sm:flex-row gap-4">
+            <ButtonLink href="/apply" size="lg" className="w-full sm:w-auto">
+              <span>{closed ? 'Check your application' : 'Apply now'}</span>
+              <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            </ButtonLink>
+            <ButtonLink href="/#process" variant="secondary" size="lg" className="w-full sm:w-auto">
+              How it works
+            </ButtonLink>
+          </div>
+          <div className="animate-rise [animation-delay:260ms] mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <WindowBadge summary={win} />
+            <span className="text-sm text-ink-muted">
+              {closed
+                ? 'Follow the Discord for the next drive.'
+                : win?.deadline
+                  ? <>Closes <strong className="text-ink">{win.deadline} IST</strong></>
+                  : 'Deadline announced on Discord.'}
+            </span>
+          </div>
+          <ul className="animate-rise [animation-delay:300ms] mt-4 flex flex-wrap gap-2" aria-label="Session details">
+            {FACTS.map(({ icon: Icon, label, value }) => (
+              <li key={label} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-ink">
+                <Icon className="w-4 h-4 text-accent" aria-hidden="true" />
+                <span className="sr-only">{label}: </span>
+                {value}
+              </li>
+            ))}
+          </ul>
+        </div>
 
-          <a
-            href="#about"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-surface hover:bg-subsurface text-ink font-mono text-xs uppercase tracking-wider px-6 py-3.5 rounded-xl border border-border shadow-sm transition-all"
-          >
-            <span>Explore Tracks</span>
-            <ChevronRight className="w-4 h-4 text-ink-muted" />
-          </a>
-        </motion.div>
-
+        {/* Desktop only: on phones it pushed the headline and Apply below the fold. */}
+        <div className="hidden lg:block animate-rise [animation-delay:120ms]">
+          <HeroTerminal />
+        </div>
       </div>
     </section>
   );

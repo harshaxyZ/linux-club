@@ -121,7 +121,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
   };
 
   return (
-    <div className="minimal-card rounded-3xl p-8 w-full max-w-md shadow-2xl">
+    <div className="minimal-card neo rounded-2xl p-7 sm:p-8 w-full max-w-md">
       <div className="w-12 h-12 rounded-2xl bg-accent/10 text-accent flex items-center justify-center mb-6 border border-accent/20">
         <Lock className="w-6 h-6" />
       </div>
@@ -129,13 +129,13 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
       <p className="text-xs text-ink-muted mt-2 mb-6 leading-relaxed">{subtitle}</p>
 
       {error && (
-        <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs font-mono flex items-center gap-2">
+        <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
       {info && (
-        <div className="mb-4 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-500 text-xs font-mono">
+        <div className="mb-4 p-3 rounded-xl bg-success/10 border border-success/20 text-success text-sm">
           {info}
         </div>
       )}
@@ -173,7 +173,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
           <button
             type="button"
             onClick={() => setMode('email')}
-            className="w-full flex items-center justify-center gap-2 bg-surface hover:bg-subsurface border border-border text-ink font-mono font-bold text-xs py-3.5 px-4 rounded-xl transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 bg-surface hover:bg-subsurface border border-border text-ink font-semibold text-sm py-3.5 px-4 rounded-xl transition-all cursor-pointer"
           >
             <Mail className="w-4 h-4 text-accent" />
             <span>Continue with Email Code →</span>
@@ -182,7 +182,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
       ) : !codeSent ? (
         <form onSubmit={handleSendCode} className="space-y-4">
           <div>
-            <label className="block text-[11px] font-mono text-ink-muted uppercase mb-1">Email address</label>
+            <label className="block text-sm font-medium text-ink mb-1.5">Email address</label>
             <input
               type="email"
               required
@@ -209,7 +209,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-accent hover:bg-accent-hover !text-accent-contrast font-mono font-bold text-xs py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full bg-accent-fill hover:bg-accent-fill-hover !text-white font-semibold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Mail className="w-3.5 h-3.5" />
             <span>{loading ? 'Sending…' : 'Send Code →'}</span>
@@ -217,7 +217,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
           <button
             type="button"
             onClick={() => setMode('choose')}
-            className="w-full text-xs font-mono text-ink-muted hover:text-ink cursor-pointer"
+            className="w-full text-sm text-ink-muted hover:text-ink cursor-pointer"
           >
             ← Back
           </button>
@@ -225,7 +225,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
       ) : (
         <form onSubmit={handleVerifyCode} className="space-y-4">
           <div>
-            <label className="block text-[11px] font-mono text-ink-muted uppercase mb-1">
+            <label className="block text-sm font-medium text-ink mb-1.5">
               Code sent to {email}
             </label>
             <input
@@ -242,7 +242,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-accent hover:bg-accent-hover !text-accent-contrast font-mono font-bold text-xs py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full bg-accent-fill hover:bg-accent-fill-hover !text-white font-semibold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Key className="w-3.5 h-3.5" />
             <span>{loading ? 'Verifying…' : 'Verify & Continue →'}</span>
@@ -253,7 +253,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
               setCodeSent(false);
               setCode('');
             }}
-            className="w-full text-xs font-mono text-ink-muted hover:text-ink cursor-pointer"
+            className="w-full text-sm text-ink-muted hover:text-ink cursor-pointer"
           >
             ← Use a different email
           </button>
