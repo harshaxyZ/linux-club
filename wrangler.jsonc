@@ -45,6 +45,10 @@
   // bypass all of them. wrangler defaults workers_dev to true when routes are
   // empty, so it is pinned off here.
   "workers_dev": false,
-  // PR previews (pr-<n>-ossc-web.ossc.workers.dev) stay available.
+  // PR previews (pr-<n>-ossc-web.ossc.workers.dev, and <version>-ossc-web...)
+  // stay available but sit behind the Cloudflare Access app "ossc-web PR
+  // previews" (*-ossc-web.ossc.workers.dev, team emails only). They are outside
+  // the zone WAF and edge rate limit and use the production Supabase project,
+  // so they must never be public. Configured in Zero Trust, not here.
   "preview_urls": true
 }
