@@ -236,7 +236,8 @@ Configured in the Cloudflare dashboard / API, not in this repo. Re-check after a
 | Bot Fight Mode | On | Re-test Google sign-in and email OTP if login problems appear. |
 | Security level / Browser Integrity Check | Medium / On | Defaults, kept. |
 | DNSSEC | Enabled, pending | Becomes active once the DS record is added at the registrar (GoDaddy > DNS > DNSSEC): key tag `2371`, algorithm `13`, digest type `2`, digest `0B71A4AA698EA0C0804DA5FD525539AF0D19687C139390F3C2FA67EA8BCBA077`. |
-| workers.dev | Off for production (`workers_dev: false`) | `ossc-web.ossc.workers.dev` would bypass every rule above. PR preview URLs stay on. |
+| workers.dev | Off for production (`workers_dev: false`) | `ossc-web.ossc.workers.dev` would bypass every rule above. |
+| PR / version previews | Cloudflare Access app `ossc-web PR previews` on `*-ossc-web.ossc.workers.dev`, policy `ossc-web previews - team` (allow-listed emails, one-time PIN, 24 h session) | Previews are outside the zone, so the WAF and `otp-burst` do not apply, and they use the production Supabase project. Access blocks everyone else before the Worker runs. Add or remove people under Zero Trust > Access > Policies. |
 
 Every custom domain on the Worker is listed in `wrangler.jsonc` `routes`: wrangler publishes custom domains with `override_scope`, so one added only in the dashboard is detached on the next deploy.
 
@@ -247,7 +248,7 @@ Every custom domain on the Worker is listed in `wrangler.jsonc` `routes`: wrangl
 - **proxy.ts**: the Node.js proxy (middleware) is supported by OpenNext as experimental. CI builds it on every PR.
 - **Images**: `next/image` is optimised through the Cloudflare Images binding, billed per unique transformation beyond the free allowance. Set `images.unoptimized: true` in `next.config.ts` and drop the `images` binding if you would rather not use it.
 - **Logs**: `observability` is enabled; view them under Workers & Pages > ossc-web > Logs, or stream with `npx wrangler tail`.
-- **Previews**: each PR uploads a Worker version with alias `pr-<number>` (`https://pr-<number>-ossc-web.ossc.workers.dev`). The workflow posts the URL as a PR comment, or the last 80 log lines if it fails. Previews share the production Supabase project.
+- **Previews**: each PR uploads a Worker version with alias `pr-<number>` (`https://pr-<number>-ossc-web.ossc.workers.dev`). The workflow posts the URL as a PR comment, or the last 80 log lines if it fails. Previews are behind Cloudflare Access (team emails only, see Zone security) and share the production Supabase project.
 
 ---
 

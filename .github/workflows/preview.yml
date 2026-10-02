@@ -103,7 +103,7 @@ jobs:
                 versionUrl ? `Immutable URL for this exact build: ${versionUrl}` : null,
                 `Commit \`${sha}\`${versionId ? ` | Version \`${versionId}\`` : ''} | [Workflow run](${runUrl})`,
                 '',
-                '> Uses the production Supabase project. Google sign-in needs the preview host in Supabase redirect URLs (see README).',
+                '> Behind Cloudflare Access: sign in with a team email (one-time code). Uses the production Supabase project, so do not test destructive flows. Google sign-in needs the preview host in Supabase redirect URLs (see README).',
               ].filter((l) => l !== null).join('\n');
             } else {
               const stage = process.env.INSTALL_OUTCOME === 'success' ? 'Build / upload' : 'npm ci';

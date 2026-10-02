@@ -141,6 +141,10 @@ this file is the contract for code changes.
   `routes` (wrangler detaches unlisted ones on deploy). Keep
   `workers_dev: false`: production on workers.dev bypasses the zone WAF, rate
   limit and TLS settings documented in README > Zone security.
+- PR and version preview URLs (`*-ossc-web.ossc.workers.dev`) must stay
+  behind the Cloudflare Access app `ossc-web PR previews`. They skip the zone
+  WAF and edge rate limit and talk to production Supabase. Do not disable
+  that app or widen its policy beyond named team emails.
 - New public endpoints that send email or are cheap to abuse need a thought
   about edge rate limiting too; the Free plan's single rule is used by
   `/api/auth/send-otp`.
