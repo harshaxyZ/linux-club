@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { ArrowRight, Clock, MapPin, Users } from 'lucide-react';
-import { Penguin } from './Penguin';
+import { HeroTerminal } from './HeroTerminal';
+import { TypingWords } from '../ui/TypingWords';
 import { ButtonLink } from '../ui/Button';
 import { useApplicationWindow, WindowBadge } from '../ui/ApplicationWindow';
 import { SITE } from '../../lib/site';
@@ -13,7 +14,7 @@ const FACTS = [
   { icon: Users, label: 'Who', value: 'All branches, 1st-4th year' },
 ];
 
-// Exactly four: the .rotator keyframes are written for four words.
+// Typed one after another in the hero subheading.
 const ROTATING = ['Ubuntu Linux', 'daily DSA', 'open source', 'AI agents'];
 
 export function Hero() {
@@ -39,14 +40,7 @@ export function Hero() {
 
           <p className="animate-rise [animation-delay:120ms] mt-7 text-xl sm:text-2xl font-heading font-bold text-ink">
             Daily sessions in{' '}
-            <span className="squiggle inline-block" aria-hidden="true"><span className="rotator text-accent">
-              <span className="rotator-track">
-                {[...ROTATING, ROTATING[0]].map((w, i) => (
-                  <span key={i}>{w}</span>
-                ))}
-              </span>
-            </span></span>
-            <span className="sr-only">{ROTATING.join(', ')}</span>
+            <TypingWords words={ROTATING} className="squiggle text-accent" />
           </p>
           <p className="animate-rise [animation-delay:160ms] mt-4 text-base sm:text-lg text-ink-muted leading-relaxed max-w-xl">
             Mentored by a 10-member core team. Real pull requests, not slides. A fair score every month.
@@ -82,9 +76,9 @@ export function Hero() {
           </ul>
         </div>
 
-        {/* Penguin first on mobile, right column on desktop. */}
-        <div className="order-first lg:order-none animate-rise [animation-delay:120ms]">
-          <Penguin />
+        {/* Desktop only: on phones it pushed the headline and Apply below the fold. */}
+        <div className="hidden lg:block animate-rise [animation-delay:120ms]">
+          <HeroTerminal />
         </div>
       </div>
     </section>

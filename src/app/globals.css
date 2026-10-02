@@ -218,54 +218,20 @@ html.light { --ink-line: #0A0A0B; }
   box-shadow: 3px 3px 0 0 rgb(var(--accent-fill-rgb));
 }
 
-/* Hero penguin (components/home/Penguin.tsx). SVG parts use fill-box so each
-   transform pivots on the part itself, not the whole drawing. */
-.tux-bob { animation: tux-bob 4s ease-in-out infinite; }
-@keyframes tux-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+/* Interactive hero terminal (components/home/HeroTerminal.tsx). --rx/--ry
+   tilt the card toward the pointer; --gx/--gy move the sheen. */
+.hero-term-wrap { perspective: 1200px; }
+.hero-term {
+  position: relative;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.2s ease-out;
+  cursor: text;
 }
-.tux-blink {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: tux-blink 5s infinite;
-}
-@keyframes tux-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
-}
-.tux-type-l, .tux-type-r {
-  transform-box: fill-box;
-  transform-origin: 50% 0%;
-  animation: tux-tap 0.5s ease-in-out infinite alternate;
-}
-.tux-type-r { animation-delay: -0.25s; }
-@keyframes tux-tap {
-  from { transform: rotate(0deg) translateY(0); }
-  to { transform: rotate(-4deg) translateY(4px); }
-}
-.tux-twinkle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: tux-twinkle 2.4s ease-in-out infinite;
-}
-@keyframes tux-twinkle {
-  0%, 100% { transform: scale(0.6); opacity: 0.5; }
-  50% { transform: scale(1.15); opacity: 1; }
-}
-.tux-float { animation: float-y 5s ease-in-out infinite; }
-/* Terminal lines type out one after another, then the loop restarts. */
-.tux-type {
-  white-space: nowrap;
-  overflow: hidden;
-  clip-path: inset(0 100% 0 0);
-  animation: tux-reveal 6s steps(18, end) infinite;
-  animation-delay: var(--d, 0s);
-}
-@keyframes tux-reveal {
-  0% { clip-path: inset(0 100% 0 0); }
-  15%, 80% { clip-path: inset(0 0 0 0); }
-  100% { clip-path: inset(0 0 0 0); opacity: 0; }
+.hero-term-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(500px circle at var(--gx, 30%) var(--gy, 0%), rgb(var(--pop-rgb) / 0.10), transparent 45%);
 }
 /* Gentle float for decorative stickers. */
 @keyframes float-y {
@@ -289,30 +255,16 @@ html.light { --ink-line: #0A0A0B; }
 html.light .grain::after {
   opacity: 0.04;
 }
-/* Word rotator: four words plus a copy of the first, stacked. Each step slides
-   one word up; the last step lands on the copy, so restarting at 0 is seamless
-   instead of rewinding through every word. */
-@keyframes rotate-4 {
-  0%, 20% { transform: translateY(0); }
-  25%, 45% { transform: translateY(-20%); }
-  50%, 70% { transform: translateY(-40%); }
-  75%, 95% { transform: translateY(-60%); }
-  100% { transform: translateY(-80%); }
-}
-.rotator {
-  display: inline-flex;
-  height: 1.3em;
-  overflow: hidden;
-  vertical-align: bottom;
-}
-.rotator-track {
-  display: flex;
-  flex-direction: column;
-  animation: rotate-4 10s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-}
-.rotator-track > span {
-  height: 1.3em;
-  line-height: 1.3em;
+/* Caret for TypingWords. */
+.type-caret {
+  display: inline-block;
+  width: 3px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -0.12em;
+  background: currentColor;
+  border-radius: 2px;
+  animation: caret-blink 1s steps(1) infinite;
 }
 
 /* Blinking terminal cursor. */
@@ -433,11 +385,6 @@ html.light select:-webkit-autofill {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* The typing reveal ends hidden; show the terminal lines statically instead. */
-  .tux-type {
-    animation: none !important;
-    clip-path: none;
-  }
   html {
     scroll-behavior: auto;
   }
