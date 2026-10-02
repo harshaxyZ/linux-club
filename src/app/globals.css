@@ -3,47 +3,52 @@
 @tailwind utilities;
 
 :root {
-  /* Dark theme (default).
-     Near-black instead of #000: pure black behind white text causes halation
-     (glowing edges), which is worst for readers with astigmatism. Every text
-     token below is AA (4.5:1) or better on --bg-main and --bg-surface. */
-  --bg-main: #0B0B0C;
-  --bg-surface: #131315;
-  --bg-subsurface: #1B1B1E;
-  --border-color: rgba(255, 255, 255, 0.09);
-  --border-hover: rgba(255, 255, 255, 0.2);
-  --text-ink: #F5F5F6;
-  --text-muted: #A6A6AF;
-  --text-subtle: #8A8A93;
+  /* Dark theme (default): Chrome's dark palette (#202124 family) rather than
+     pure black. Pure black behind white text causes halation, and the softer
+     grey lets cards and buttons separate from the page instead of blending in.
+     Every text token is AA (4.5:1) or better on --bg-main and --bg-surface. */
+  --bg-main: #202124;
+  --bg-surface: #292A2D;
+  --bg-subsurface: #35363A;
+  --border-color: rgba(255, 255, 255, 0.14);
+  --border-hover: rgba(255, 255, 255, 0.28);
+  --text-ink: #E8EAED;
+  --text-muted: #9AA0A6;
+  --text-subtle: #8C9196;
   --card-bg: var(--bg-surface);
   --card-border: var(--border-color);
-  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.7);
-  --header-bg: rgba(11, 11, 12, 0.82);
-  --input-bg: #0F0F11;
-  --input-border: rgba(255, 255, 255, 0.12);
-  --input-text: #F5F5F6;
-  --input-placeholder: #6E6E77;
-  --success: #34D399;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --header-bg: rgba(32, 33, 36, 0.86);
+  --input-bg: #1B1C1E;
+  --input-border: rgba(255, 255, 255, 0.18);
+  --input-text: #E8EAED;
+  --input-placeholder: #80868B;
+  --success: #81C995;
+  /* RGB channels for Tailwind opacity modifiers (bg-accent/10), consumed as
+     rgb(var(--x-rgb) / alpha). Space-separated on purpose: comma channels make
+     that slash syntax invalid and the colour silently disappears. Keep each
+     pair in sync with its hex token. */
+  --text-muted-rgb: 154 160 166;
+  --text-subtle-rgb: 140 145 150;
+  --success-rgb: 129 201 149;
+  --bg-subsurface-rgb: 53 54 58;
   /* Second, playful colour for stickers and highlights. Always carries black text. */
   --pop: #D4FF3A;
-  --pop-rgb: 212, 255, 58;
-  /* RGB channels for colours used with Tailwind opacity modifiers (bg-accent/10).
-     A plain var() colour silently drops the modifier, so those classes were never
-     generated before. Keep each pair in sync. */
-  --text-muted-rgb: 166, 166, 175;
-  --text-subtle-rgb: 138, 138, 147;
-  --success-rgb: 52, 211, 153;
-  --bg-subsurface-rgb: 27, 27, 30;
+  --pop-rgb: 212 255 58;
 
-  /* Crimson on monochrome. #F43F5E is 5.4:1 as text on --bg-main; fills take
-     near-black text (white on this red is only 3.67:1). */
-  --accent: #F43F5E;
-  --accent-hover: #FB7185;
-  --accent-contrast: #140208;
-  --accent-glow: rgba(244, 63, 94, 0.3);
-  --accent-rgb: 244, 63, 94;
+  /* Crimson in two roles. --accent is for text and icons (5.98:1 on the page).
+     --accent-fill is for solid buttons and blocks: white text on it is 4.7:1.
+     One colour cannot do both on a dark page, and using the text shade as a
+     fill with dark text made red buttons look muddy and blend in. */
+  --accent: #FB7185;
+  --accent-hover: #FDA4AF;
+  --accent-rgb: 251 113 133;
+  --accent-fill: #E11D48;
+  --accent-fill-hover: #BE123C;
+  --accent-fill-rgb: 225 29 72;
+  --accent-contrast: #FFFFFF;
+  --accent-glow: rgba(225, 29, 72, 0.35);
 }
-
 html.light {
   --bg-main: #FAFAFA;
   --bg-surface: #FFFFFF;
@@ -63,18 +68,21 @@ html.light {
   --input-placeholder: #9A9AA3;
   --success: #047857;
   --pop: #D4FF3A;
-  --pop-rgb: 212, 255, 58;
-  --text-muted-rgb: 82, 82, 91;
-  --text-subtle-rgb: 107, 107, 116;
-  --success-rgb: 4, 120, 87;
-  --bg-subsurface-rgb: 244, 244, 245;
+  --pop-rgb: 212 255 58;
+  --text-muted-rgb: 82 82 91;
+  --text-subtle-rgb: 107 107 116;
+  --success-rgb: 4 120 87;
+  --bg-subsurface-rgb: 244 244 245;
 
   /* #BE123C is 6.0:1 as text on the page and 6.3:1 under white text. */
   --accent: #BE123C;
-  --accent-hover: #E11D48;
+  --accent-hover: #9F1239;
+  --accent-fill: #BE123C;
+  --accent-fill-hover: #9F1239;
+  --accent-fill-rgb: 190 18 60;
   --accent-contrast: #FFFFFF;
   --accent-glow: rgba(190, 18, 60, 0.2);
-  --accent-rgb: 190, 18, 60;
+  --accent-rgb: 190 18 60;
 }
 
 html {
@@ -132,7 +140,7 @@ body {
 
 /* Ink line used by every neo element: near-white on the dark theme, near-black
    on the light one, so borders and hard shadows always contrast the page. */
-:root { --ink-line: #F5F5F6; }
+:root { --ink-line: #E8EAED; }
 html.light { --ink-line: #0A0A0B; }
 
 .neo {
@@ -164,7 +172,7 @@ html.light { --ink-line: #0A0A0B; }
 .pop-card:hover {
   border-color: var(--ink-line);
   transform: translate(-3px, -3px);
-  box-shadow: 6px 6px 0 0 rgb(var(--accent-rgb));
+  box-shadow: 6px 6px 0 0 rgb(var(--accent-fill-rgb));
 }
 
 /* Sticker: tilted label in the pop colour. Black text on lime is 17:1. */
@@ -189,7 +197,7 @@ html.light { --ink-line: #0A0A0B; }
   padding: 0 0.18em 0.04em;
   border-radius: 0.18em;
   transform: rotate(-2deg);
-  box-shadow: 4px 4px 0 0 rgb(var(--accent-rgb));
+  box-shadow: 4px 4px 0 0 rgb(var(--accent-fill-rgb));
 }
 
 /* Hand-drawn style underline under the rotating word. */
@@ -207,7 +215,7 @@ html.light { --ink-line: #0A0A0B; }
 }
 .faq-item[open] {
   border: 2px solid var(--ink-line);
-  box-shadow: 3px 3px 0 0 rgb(var(--accent-rgb));
+  box-shadow: 3px 3px 0 0 rgb(var(--accent-fill-rgb));
 }
 
 /* Gentle float for decorative stickers. */
@@ -292,7 +300,7 @@ html.light .grain::after {
 
 /* Faint dot grid behind the hero, pure CSS (replaces the particle canvas). */
 .bg-dots {
-  background-image: radial-gradient(rgba(var(--accent-rgb), 0.18) 1px, transparent 1px);
+  background-image: radial-gradient(rgb(var(--accent-rgb) / 0.18) 1px, transparent 1px);
   background-size: 22px 22px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
   -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
@@ -345,11 +353,11 @@ html:not(.light) input:-webkit-autofill:hover,
 html:not(.light) input:-webkit-autofill:focus,
 html:not(.light) textarea:-webkit-autofill,
 html:not(.light) select:-webkit-autofill {
-  -webkit-text-fill-color: #F5F5F6 !important;
-  -webkit-box-shadow: 0 0 0px 1000px #0F0F11 inset !important;
-  box-shadow: 0 0 0px 1000px #0F0F11 inset !important;
+  -webkit-text-fill-color: #E8EAED !important;
+  -webkit-box-shadow: 0 0 0px 1000px #1B1C1E inset !important;
+  box-shadow: 0 0 0px 1000px #1B1C1E inset !important;
   transition: background-color 50000s ease-in-out 0s !important;
-  caret-color: #F5F5F6 !important;
+  caret-color: #E8EAED !important;
 }
 
 html.light input:-webkit-autofill,
@@ -394,7 +402,7 @@ html.light select:-webkit-autofill {
   background: var(--bg-main);
 }
 ::-webkit-scrollbar-thumb {
-  background: #2A2A2E;
+  background: #3C4043;
   border-radius: 4px;
 }
 html.light ::-webkit-scrollbar-thumb {

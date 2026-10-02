@@ -72,7 +72,7 @@ export function Hero() {
           </span>
           <span
             aria-hidden="true"
-            className="float absolute -bottom-5 right-3 z-10 inline-flex items-center rounded-full neo-sm bg-accent !text-accent-contrast px-3 py-1 font-mono text-xs font-bold [--tilt:5deg] [animation-delay:-2.5s]"
+            className="float absolute -bottom-5 right-3 z-10 inline-flex items-center rounded-full neo-sm bg-accent-fill !text-white px-3 py-1 font-mono text-xs font-bold [--tilt:5deg] [animation-delay:-2.5s]"
           >
             $ git push
           </span>

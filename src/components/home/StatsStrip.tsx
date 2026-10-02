@@ -4,7 +4,7 @@ import React from 'react';
 const STATS = [
   { value: '3', label: 'domain tracks', tone: 'bg-[var(--pop)] !text-[#0A0A0B]' },
   { value: '10', label: 'core-team mentors', tone: 'bg-surface text-ink' },
-  { value: '2 h', label: 'every working day', tone: 'bg-accent !text-accent-contrast' },
+  { value: '2 h', label: 'every working day', tone: 'bg-accent-fill !text-white' },
   { value: '~20-25', label: 'members confirmed per drive', tone: 'bg-surface text-ink' },
 ];
 

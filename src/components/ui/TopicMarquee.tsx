@@ -16,7 +16,7 @@ export function TopicMarquee() {
           <span
             key={`${topic}-${i}`}
             className={`shrink-0 neo-sm rounded-full px-4 py-1.5 text-sm font-bold ${
-              i % 3 === 0 ? 'bg-[var(--pop)] !text-[#0A0A0B]' : i % 3 === 1 ? 'bg-surface text-ink' : 'bg-accent !text-accent-contrast'
+              i % 3 === 0 ? 'bg-[var(--pop)] !text-[#0A0A0B]' : i % 3 === 1 ? 'bg-surface text-ink' : 'bg-accent-fill !text-white'
             }`}
           >
             <span className="mr-1 opacity-70">#</span>

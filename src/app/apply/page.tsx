@@ -300,7 +300,7 @@ export default function ApplyPage() {
               <p className="text-sm text-ink-muted mt-4 max-w-lg leading-relaxed">{closedMessage}</p>
               <div className="mt-8 flex flex-wrap gap-4 justify-center">
                 <Link href="/" className="bg-surface hover:bg-subsurface border border-border text-ink text-sm font-semibold px-5 py-3 rounded-xl">Return Home</Link>
-                <Link href="/account" className="bg-accent !text-accent-contrast text-sm font-semibold px-5 py-3 rounded-xl">My Application</Link>
+                <Link href="/account" className="bg-accent-fill !text-white text-sm font-semibold px-5 py-3 rounded-xl">My Application</Link>
               </div>
             </div>
           ) : !user ? (
@@ -340,7 +340,7 @@ export default function ApplyPage() {
               {/* Next step for every applicant: the announcements group. */}
               <a
                 href={SITE.whatsapp}
-                className="mt-8 inline-flex items-center gap-2 bg-accent hover:bg-accent-hover !text-accent-contrast text-xs font-mono font-bold uppercase tracking-wider px-6 py-3.5 rounded-xl shadow-lg"
+                className="mt-8 inline-flex items-center gap-2 bg-accent-fill hover:bg-accent-fill-hover !text-white text-xs font-mono font-bold uppercase tracking-wider px-6 py-3.5 rounded-xl shadow-lg"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
                 <span>Join the WhatsApp group</span>

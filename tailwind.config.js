@@ -25,6 +25,9 @@ module.exports = {
           hover: 'var(--accent-hover)',
           glow: 'var(--accent-glow)',
           contrast: 'var(--accent-contrast)',
+          // Solid fills (buttons, blocks). Separate from DEFAULT, which is the text shade.
+          fill: 'rgb(var(--accent-fill-rgb) / <alpha-value>)',
+          'fill-hover': 'var(--accent-fill-hover)',
           terminal: '#10B981',
         },
         success: 'rgb(var(--success-rgb) / <alpha-value>)',

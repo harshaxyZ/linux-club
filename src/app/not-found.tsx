@@ -19,7 +19,7 @@ export default function NotFound() {
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover !text-accent-contrast font-mono font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-xl"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-accent-fill hover:bg-accent-fill-hover !text-white font-mono font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-xl"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back Home</span>

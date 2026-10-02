@@ -209,7 +209,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-accent hover:bg-accent-hover !text-accent-contrast font-semibold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full bg-accent-fill hover:bg-accent-fill-hover !text-white font-semibold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Mail className="w-3.5 h-3.5" />
             <span>{loading ? 'Sending…' : 'Send Code →'}</span>
@@ -242,7 +242,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-accent hover:bg-accent-hover !text-accent-contrast font-semibold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full bg-accent-fill hover:bg-accent-fill-hover !text-white font-semibold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Key className="w-3.5 h-3.5" />
             <span>{loading ? 'Verifying…' : 'Verify & Continue →'}</span>

@@ -13,7 +13,7 @@ export function CallToAction() {
   return (
     <section aria-labelledby="cta-heading" className="py-16 sm:py-24 border-t border-border">
       <div className="max-w-content mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="neo relative overflow-hidden rounded-3xl bg-accent px-6 py-12 sm:px-12 sm:py-16 text-center !text-accent-contrast">
+        <div className="neo relative overflow-hidden rounded-3xl bg-accent-fill px-6 py-12 sm:px-12 sm:py-16 text-center !text-white">
           <div className="relative">
             <WindowBadge summary={win} />
             <h2 id="cta-heading" className="mt-6 font-heading font-extrabold text-4xl sm:text-6xl tracking-tight leading-[1.02]">

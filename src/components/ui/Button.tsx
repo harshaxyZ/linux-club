@@ -9,7 +9,7 @@ type Size = 'sm' | 'md' | 'lg';
 // globals.css), so every button is clearly visible on both themes, including
 // the secondary one that used to vanish on the near-black page.
 const VARIANTS: Record<Variant, string> = {
-  primary: 'neo neo-press bg-accent hover:bg-accent-hover !text-accent-contrast',
+  primary: 'neo neo-press bg-accent-fill hover:bg-accent-fill-hover !text-white',
   secondary: 'neo neo-press bg-surface hover:bg-subsurface text-ink',
   pop: 'neo neo-press bg-[var(--pop)] !text-[#0A0A0B]',
   ghost: 'text-ink-muted hover:text-ink hover:bg-subsurface transition-colors',
