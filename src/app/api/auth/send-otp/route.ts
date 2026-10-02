@@ -6,6 +6,7 @@ import { getClientIp, isValidEmail, normalizeEmail } from '@/lib/security';
 import { rateLimitAll } from '@/lib/rate-limit';
 import { ensureDeviceCookie, hasDeviceCookie, resolveDeviceId } from '@/lib/device';
 import { crossOriginDenied, isSameOrigin } from '@/lib/request';
+import { OTP_ACCEPTED_BODY, shouldSendOtp, type OtpPurpose } from '@/lib/otp';
 
 const NO_STORE = { 'Cache-Control': 'no-store' } as const;
 
@@ -45,19 +46,15 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}));
     const rawEmail = String(body.email ?? '');
-    const purpose = body.purpose === 'admin' ? 'admin' : 'apply';
+    const purpose: OtpPurpose = body.purpose === 'admin' ? 'admin' : 'apply';
 
     if (!isValidEmail(rawEmail)) {
       return NextResponse.json({ error: 'Valid email required.' }, { status: 400, headers: NO_STORE });
     }
     const email = normalizeEmail(rawEmail);
 
-    // Admin codes go to ADMIN_EMAILS *or* anyone in the admins table, so console
-    // access does not depend on redeploying with a new env var.
-    if (purpose === 'admin' && !(await isAdminEmail(email))) {
-      return NextResponse.json({ error: 'Not authorized.' }, { status: 403, headers: NO_STORE });
-    }
-
+    // Rate limits run before the reviewer check so probing admin addresses
+    // costs the same buckets as requesting real codes.
     const ip = getClientIp(req.headers);
     const allowed = await rateLimitAll([
       { key: `otp:email:${email}`, limit: 10, windowMs: 60 * 60 * 1000 },
@@ -70,6 +67,16 @@ export async function POST(req: NextRequest) {
         { error: 'Too many codes requested. Try again in an hour.' },
         { status: 429, headers: NO_STORE }
       );
+    }
+
+    // Admin codes go to ADMIN_EMAILS *or* anyone in the admins table. A
+    // non-reviewer gets the same response as a reviewer, without a code, so the
+    // endpoint cannot be used to discover who has console access.
+    const isReviewer = purpose === 'admin' ? await isAdminEmail(email) : false;
+    if (!shouldSendOtp(purpose, isReviewer)) {
+      const res = NextResponse.json(OTP_ACCEPTED_BODY, { headers: NO_STORE });
+      ensureDeviceCookie(res, deviceId, process.env.NODE_ENV === 'production');
+      return res;
     }
 
     const admin = adminClient();
@@ -123,7 +130,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const res = NextResponse.json({ success: true, length: code.length }, { headers: NO_STORE });
+    const res = NextResponse.json(OTP_ACCEPTED_BODY, { headers: NO_STORE });
     ensureDeviceCookie(res, deviceId, process.env.NODE_ENV === 'production');
     return res;
   } catch (err) {

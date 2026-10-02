@@ -87,6 +87,14 @@ DROP POLICY IF EXISTS "Students can update their own application" ON public.appl
 DROP POLICY IF EXISTS "Students can delete their own application" ON public.applications;
 DROP POLICY IF EXISTS "Admins can view admin list" ON public.admins;
 DROP POLICY IF EXISTS "Admins can view invitations" ON public.admin_invitations;
+-- This file's own policies too, so a re-run replaces them instead of failing
+-- with "policy ... already exists".
+DROP POLICY IF EXISTS "applications_select_own_or_admin" ON public.applications;
+DROP POLICY IF EXISTS "applications_insert_own" ON public.applications;
+DROP POLICY IF EXISTS "applications_update_own" ON public.applications;
+DROP POLICY IF EXISTS "applications_delete_own_or_admin" ON public.applications;
+DROP POLICY IF EXISTS "admins_select_admin_only" ON public.admins;
+DROP POLICY IF EXISTS "admin_invitations_select_admin_only" ON public.admin_invitations;
 
 CREATE POLICY "applications_select_own_or_admin"
     ON public.applications FOR SELECT

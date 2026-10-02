@@ -16,7 +16,9 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
   const [mode, setMode] = useState<'choose' | 'email'>('choose');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [codeLength, setCodeLength] = useState(8);
+  // Supabase OTP length is configurable (6-10). The server no longer reports it,
+  // because that leaked which admin addresses really got a code.
+  const codeLength = 10;
   const [codeSent, setCodeSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -82,10 +84,13 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
         setError(data.error || 'Could not send code.');
       } else {
         setCodeSent(true);
-        if (typeof data.length === 'number' && data.length >= 4 && data.length <= 10) {
-          setCodeLength(data.length);
-        }
-        setInfo(`Code sent. Valid for 10 minutes.`);
+        // The server answers the same way whether or not the address may sign
+        // in (so admin addresses cannot be enumerated), hence the hedged text.
+        setInfo(
+          purpose === 'admin'
+            ? 'If this address has console access, a code is on its way. Valid for 10 minutes.'
+            : 'Code sent. Valid for 10 minutes.'
+        );
       }
     } catch {
       setError('Network error. Try again.');
@@ -221,7 +226,7 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
         <form onSubmit={handleVerifyCode} className="space-y-4">
           <div>
             <label className="block text-[11px] font-mono text-ink-muted uppercase mb-1">
-              {codeLength}-digit code sent to {email}
+              Code sent to {email}
             </label>
             <input
               type="text"

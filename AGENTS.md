@@ -77,6 +77,12 @@ this file is the contract for code changes.
 - Any user text interpolated into a PostgREST `.or()` filter must go through
   `sanitizeFilterValue`.
 - Any user text placed in an email goes through `escapeHtml`.
+- Any user text written to CSV/TSV goes through `neutralizeFormula` (already
+  applied inside `toCsv`/`toTsv`). A cell starting with `=`, `+`, `-` or `@`
+  runs as a formula in the reviewer's spreadsheet. XLSX uses inline strings.
+- Unauthenticated endpoints must not reveal who has access or who exists.
+  `send-otp` answers every accepted request with `OTP_ACCEPTED_BODY` and runs
+  rate limits before the reviewer check; keep new public endpoints the same.
 - Redirect targets from query strings go through `safeRedirectPath`. A prefix
   check is not enough: `/\evil.example` and `/<tab>/evil.example` resolve
   off-site.
@@ -106,9 +112,11 @@ this file is the contract for code changes.
 - Order matters: grants must be revoked in a migration that sorts after the
   one that granted them (`20260919000600_api_only_writes.sql` is last of its
   set for this reason).
-- Migrations must be safe to re-run (`IF NOT EXISTS`, guarded `DO` blocks) and
-  must never delete user data to satisfy a constraint; skip with a WARNING
-  instead.
+- Migrations must be safe to re-run (`IF NOT EXISTS`, guarded `DO` blocks,
+  `DROP POLICY IF EXISTS` before every `CREATE POLICY`, constraints added only
+  when absent) and must never delete user data to satisfy a constraint; skip
+  with a WARNING instead. Verify by applying every file twice against a
+  scratch Postgres (`postgres:17` in Docker with a stub `auth` schema).
 - New tables: enable RLS and `REVOKE ALL ... FROM anon, authenticated` in the
   same file that creates them. New functions: revoke EXECUTE from PUBLIC and
   pin `SET search_path` on SECURITY DEFINER functions.

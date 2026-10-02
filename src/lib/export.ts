@@ -48,18 +48,38 @@ export function toExportRow(app: Application): Array<string | number> {
 }
 
 /**
+ * Neutralises spreadsheet formulas in applicant-controlled text.
+ *
+ * Excel, Sheets and LibreOffice evaluate a CSV/TSV cell that starts with `=`,
+ * `+`, `-` or `@` (or a tab/CR followed by one) as a formula. full_name and the
+ * statement are free text, so an applicant could submit
+ * `=HYPERLINK("http://evil/x","click")` or a DDE payload that runs when a
+ * reviewer opens the export. A leading apostrophe makes the cell plain text
+ * and is hidden by spreadsheet apps. Leading whitespace is checked too, since
+ * some importers trim it before deciding. Numbers are left alone.
+ * (XLSX is unaffected: buildXlsx writes inline strings, never <f> formulas.)
+ */
+const FORMULA_START = /^[\s\u00A0]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|^[\t\r\n]/;
+
+export function neutralizeFormula(value: string | number): string | number {
+  if (typeof value === 'number') return value;
+  const text = String(value ?? '');
+  return FORMULA_START.test(text) ? `'${text}` : text;
+}
+
+/**
  * RFC 4180 CSV with a UTF-8 BOM and CRLF endings, which is what Excel needs to
  * read non-ASCII names correctly instead of showing mojibake.
  */
 export function toCsv(headers: readonly string[], rows: Array<Array<string | number>>): string {
-  const esc = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const esc = (v: string | number) => `"${String(neutralizeFormula(v ?? '')).replace(/"/g, '""')}"`;
   const lines = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))];
   return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
 /** Tab-separated, for pasting straight into Sheets or Excel. */
 export function toTsv(headers: readonly string[], rows: Array<Array<string | number>>): string {
-  const clean = (v: string | number) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+  const clean = (v: string | number) => String(neutralizeFormula(v ?? '')).replace(/[\t\r\n]+/g, ' ');
   return [headers.join('\t'), ...rows.map((r) => r.map(clean).join('\t'))].join('\r\n');
 }
 
