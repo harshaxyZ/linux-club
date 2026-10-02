@@ -252,6 +252,10 @@ Every custom domain on the Worker is listed in `wrangler.jsonc` `routes`: wrangl
 
 ---
 
+## Credits
+
+The hero penguin (src/components/home/Penguin.tsx) is an original SVG drawn for this site in the spirit of Tux, the Linux mascot created by Larry Ewing (lewing@isc.tamu.edu) with The GIMP.
+
 ## License
 
 This project is open-source software licensed under the [MIT License](LICENSE).

@@ -218,6 +218,55 @@ html.light { --ink-line: #0A0A0B; }
   box-shadow: 3px 3px 0 0 rgb(var(--accent-fill-rgb));
 }
 
+/* Hero penguin (components/home/Penguin.tsx). SVG parts use fill-box so each
+   transform pivots on the part itself, not the whole drawing. */
+.tux-bob { animation: tux-bob 4s ease-in-out infinite; }
+@keyframes tux-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.tux-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tux-blink 5s infinite;
+}
+@keyframes tux-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+.tux-type-l, .tux-type-r {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: tux-tap 0.5s ease-in-out infinite alternate;
+}
+.tux-type-r { animation-delay: -0.25s; }
+@keyframes tux-tap {
+  from { transform: rotate(0deg) translateY(0); }
+  to { transform: rotate(-4deg) translateY(4px); }
+}
+.tux-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tux-twinkle 2.4s ease-in-out infinite;
+}
+@keyframes tux-twinkle {
+  0%, 100% { transform: scale(0.6); opacity: 0.5; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+.tux-float { animation: float-y 5s ease-in-out infinite; }
+/* Terminal lines type out one after another, then the loop restarts. */
+.tux-type {
+  white-space: nowrap;
+  overflow: hidden;
+  clip-path: inset(0 100% 0 0);
+  animation: tux-reveal 6s steps(18, end) infinite;
+  animation-delay: var(--d, 0s);
+}
+@keyframes tux-reveal {
+  0% { clip-path: inset(0 100% 0 0); }
+  15%, 80% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 0 0); opacity: 0; }
+}
 /* Gentle float for decorative stickers. */
 @keyframes float-y {
   0%, 100% { transform: translateY(0) rotate(var(--tilt, -4deg)); }
@@ -384,6 +433,11 @@ html.light select:-webkit-autofill {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The typing reveal ends hidden; show the terminal lines statically instead. */
+  .tux-type {
+    animation: none !important;
+    clip-path: none;
+  }
   html {
     scroll-behavior: auto;
   }

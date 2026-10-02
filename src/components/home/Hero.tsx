@@ -1,15 +1,16 @@
 'use client';
 
 import React from 'react';
-import { ArrowRight, CalendarClock, Clock, MapPin, Users } from 'lucide-react';
+import { ArrowRight, Clock, MapPin, Users } from 'lucide-react';
+import { Penguin } from './Penguin';
 import { ButtonLink } from '../ui/Button';
 import { useApplicationWindow, WindowBadge } from '../ui/ApplicationWindow';
 import { SITE } from '../../lib/site';
 
 const FACTS = [
-  { icon: Clock, label: 'Sessions', value: `Daily, ${SITE.hours}` },
-  { icon: MapPin, label: 'Where', value: SITE.lab },
-  { icon: Users, label: 'Who', value: 'All branches, 1st to 4th year' },
+  { icon: Clock, label: 'Sessions', value: 'Daily, 4-6 PM' },
+  { icon: MapPin, label: 'Where', value: 'Lab A-306 / A-228' },
+  { icon: Users, label: 'Who', value: 'All branches, 1st-4th year' },
 ];
 
 // Exactly four: the .rotator keyframes are written for four words.
@@ -23,7 +24,7 @@ export function Hero() {
     <section className="relative overflow-hidden">
       <div className="absolute inset-0 bg-dots pointer-events-none" aria-hidden="true" />
 
-      <div className="relative max-w-content mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-20 sm:pb-20 grid lg:grid-cols-[1.2fr_0.8fr] gap-14 lg:gap-12 items-center">
+      <div className="relative max-w-content mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-20 sm:pb-20 grid lg:grid-cols-[1.2fr_0.8fr] gap-10 lg:gap-12 items-center">
         <div>
           <div className="animate-rise flex flex-wrap items-center gap-3">
             <span className="sticker px-3 py-1 text-xs uppercase tracking-wide">
@@ -60,60 +61,30 @@ export function Hero() {
               How it works
             </ButtonLink>
           </div>
-          <p className="animate-rise [animation-delay:260ms] mt-5 text-sm text-ink-dark">
-            Google or an email code. No password, takes one sign-in.
-          </p>
+          <div className="animate-rise [animation-delay:260ms] mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <WindowBadge summary={win} />
+            <span className="text-sm text-ink-muted">
+              {closed
+                ? 'Follow the Discord for the next drive.'
+                : win?.deadline
+                  ? <>Closes <strong className="text-ink">{win.deadline} IST</strong></>
+                  : 'Deadline announced on Discord.'}
+            </span>
+          </div>
+          <ul className="animate-rise [animation-delay:300ms] mt-4 flex flex-wrap gap-2" aria-label="Session details">
+            {FACTS.map(({ icon: Icon, label, value }) => (
+              <li key={label} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-ink">
+                <Icon className="w-4 h-4 text-accent" aria-hidden="true" />
+                <span className="sr-only">{label}: </span>
+                {value}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="relative animate-rise [animation-delay:200ms] lg:pl-4">
-          {/* Decorative stickers; the facts they show are repeated in the card. */}
-          <span aria-hidden="true" className="sticker float absolute -top-5 left-2 z-10 px-3 py-1 text-xs [--tilt:-6deg]">
-            ubuntu-first
-          </span>
-          <span
-            aria-hidden="true"
-            className="float absolute -bottom-5 right-3 z-10 inline-flex items-center rounded-full neo-sm bg-accent-fill !text-white px-3 py-1 font-mono text-xs font-bold [--tilt:5deg] [animation-delay:-2.5s]"
-          >
-            $ git push
-          </span>
-
-          <aside aria-label="Registration details" className="minimal-card neo rounded-2xl p-6 sm:p-7">
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-heading font-extrabold text-ink text-xl">Recruitment drive</p>
-              <WindowBadge summary={win} />
-            </div>
-
-            <div className="mt-5 flex items-start gap-3 rounded-xl bg-subsurface border border-border p-4">
-              <CalendarClock className="w-5 h-5 text-accent shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="text-sm">
-                {closed ? (
-                  <p className="text-ink">Registration is closed. Follow the Discord for the next drive.</p>
-                ) : win?.deadline ? (
-                  <>
-                    <p className="text-ink-muted">Applications close</p>
-                    <p className="text-ink font-bold">{win.deadline} IST</p>
-                  </>
-                ) : (
-                  <p className="text-ink">Applications are open. The deadline is announced on Discord.</p>
-                )}
-              </div>
-            </div>
-
-            <dl className="mt-4 divide-y divide-border">
-              {FACTS.map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex items-center gap-3 py-3 text-sm">
-                  <Icon className="w-4 h-4 text-ink-dark shrink-0" aria-hidden="true" />
-                  <dt className="text-ink-muted w-20 shrink-0">{label}</dt>
-                  <dd className="text-ink font-semibold">{value}</dd>
-                </div>
-              ))}
-            </dl>
-
-            <ButtonLink href="/apply" variant="pop" size="md" className="mt-5 w-full">
-              <span>{closed ? 'Check your application' : 'Start your application'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </ButtonLink>
-          </aside>
+        {/* Penguin first on mobile, right column on desktop. */}
+        <div className="order-first lg:order-none animate-rise [animation-delay:120ms]">
+          <Penguin />
         </div>
       </div>
     </section>
