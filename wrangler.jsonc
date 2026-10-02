@@ -32,11 +32,19 @@
     "enabled": true
   },
 
-  // Production domain. Left commented out so the first deploys land on
-  // ossc-web.<account>.workers.dev and can be tested before DNS moves. Uncomment
-  // once the webuildnow.in zone is on Cloudflare (see README, "Cloudflare").
-  // "routes": [
-  //   { "pattern": "webuildnow.in", "custom_domain": true },
-  //   { "pattern": "www.webuildnow.in", "custom_domain": true }
-  // ],
+  // Production domains. Every custom domain attached to the Worker must be listed:
+  // wrangler publishes custom domains with override_scope, so a domain added only
+  // in the dashboard is detached on the next deploy.
+  "routes": [
+    { "pattern": "webuildnow.in", "custom_domain": true },
+    { "pattern": "www.webuildnow.in", "custom_domain": true },
+    { "pattern": "ossc.quilonix.in", "custom_domain": true }
+  ],
+  // Production is served only through the zones above, where the WAF, the
+  // send-otp rate limit and TLS settings apply. ossc-web.ossc.workers.dev would
+  // bypass all of them. wrangler defaults workers_dev to true when routes are
+  // empty, so it is pinned off here.
+  "workers_dev": false,
+  // PR previews (pr-<n>-ossc-web.ossc.workers.dev) stay available.
+  "preview_urls": true
 }
