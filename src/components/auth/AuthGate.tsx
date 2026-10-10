@@ -4,6 +4,11 @@ import React, { useState } from 'react';
 import { Mail, Key, AlertCircle, Lock } from 'lucide-react';
 import { createClient } from '../../lib/supabase/client';
 import { getOrCreateDeviceId } from '../../lib/device-client';
+import { publicTurnstileSiteKey } from '../../lib/env-value';
+import { TURNSTILE_ACTION } from '../../lib/turnstile';
+import { TurnstileWidget } from './TurnstileWidget';
+
+const TURNSTILE_SITE_KEY = publicTurnstileSiteKey();
 
 interface AuthGateProps {
   purpose: 'apply' | 'admin';
@@ -24,6 +29,11 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [agreed, setAgreed] = useState(false);
+  // Turnstile token for send-otp. Single use, so it is discarded after every
+  // request and the widget is reset to mint the next one.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const captchaRequired = TURNSTILE_SITE_KEY !== '';
 
   const supabase = createClient();
 
@@ -73,11 +83,16 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
       setLoading(false);
       return;
     }
+    if (captchaRequired && !captchaToken) {
+      setError('Please complete the human verification first.');
+      setLoading(false);
+      return;
+    }
     try {
       const res = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-device-id': getDeviceId() },
-        body: JSON.stringify({ email, purpose }),
+        body: JSON.stringify({ email, purpose, turnstileToken: captchaToken }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -95,6 +110,9 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
     } catch {
       setError('Network error. Try again.');
     } finally {
+      // The server has consumed (or rejected) this token either way.
+      setCaptchaToken(null);
+      setCaptchaReset((n) => n + 1);
       setLoading(false);
     }
   };
@@ -206,9 +224,20 @@ export function AuthGate({ purpose, title, subtitle, next }: AuthGateProps) {
               <a href="/terms" target="_blank" rel="noreferrer" className="text-accent hover:underline">Terms &amp; Conditions</a>.
             </span>
           </label>
+          {captchaRequired && (
+            <TurnstileWidget
+              siteKey={TURNSTILE_SITE_KEY}
+              action={TURNSTILE_ACTION}
+              onToken={setCaptchaToken}
+              resetKey={captchaReset}
+              onLoadError={() =>
+                setError('Human verification could not load. Disable blockers for this site or use Google sign-in.')
+              }
+            />
+          )}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || (captchaRequired && !captchaToken)}
             className="w-full bg-accent-fill hover:bg-accent-fill-hover !text-white font-semibold text-sm py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Mail className="w-3.5 h-3.5" />

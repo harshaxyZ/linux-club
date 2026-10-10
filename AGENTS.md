@@ -83,6 +83,10 @@ this file is the contract for code changes.
 - Unauthenticated endpoints must not reveal who has access or who exists.
   `send-otp` answers every accepted request with `OTP_ACCEPTED_BODY` and runs
   rate limits before the reviewer check; keep new public endpoints the same.
+- `send-otp` requires a Turnstile token, verified with `verifyTurnstile`
+  (`src/lib/turnstile.ts`) before the rate limits so tokenless scripts cannot
+  drain someone else's per-email bucket. It fails closed in production
+  (missing secret or Siteverify down means no code). Do not add a bypass.
 - Redirect targets from query strings go through `safeRedirectPath`. A prefix
   check is not enough: `/\evil.example` and `/<tab>/evil.example` resolve
   off-site.

@@ -7,6 +7,7 @@ import { rateLimitAll } from '@/lib/rate-limit';
 import { ensureDeviceCookie, hasDeviceCookie, resolveDeviceId } from '@/lib/device';
 import { crossOriginDenied, isSameOrigin } from '@/lib/request';
 import { OTP_ACCEPTED_BODY, shouldSendOtp, type OtpPurpose } from '@/lib/otp';
+import { hostnameOf, verifyTurnstile } from '@/lib/turnstile';
 
 const NO_STORE = { 'Cache-Control': 'no-store' } as const;
 
@@ -24,8 +25,9 @@ function randomPassword(): string {
  *
  * Client verifies with: supabase.auth.verifyOtp({ email, token, type: 'magiclink' })
  *
- * Abuse controls: same-origin POST, required device id, and three durable
- * rate-limit buckets (per email, per device, per IP).
+ * Abuse controls: same-origin POST, required device id, a Cloudflare Turnstile
+ * token (src/lib/turnstile.ts), and durable rate-limit buckets (per email, per
+ * device, per IP).
  */
 export async function POST(req: NextRequest) {
   try {
@@ -52,10 +54,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Valid email required.' }, { status: 400, headers: NO_STORE });
     }
     const email = normalizeEmail(rawEmail);
+    const ip = getClientIp(req.headers);
+
+    // Turnstile runs before the rate limits: otherwise a script without a
+    // solved challenge could still drain the per-email bucket of somebody
+    // else's address and lock them out of email sign-in for an hour.
+    const captcha = await verifyTurnstile({
+      token: body.turnstileToken,
+      secret: env.turnstileSecret,
+      remoteIp: ip,
+      expectedHostnames: [hostnameOf(req.url), hostnameOf(env.appUrl)],
+      nodeEnv: process.env.NODE_ENV,
+    });
+    if (!captcha.ok) {
+      if (captcha.reason === 'not-configured' || captcha.reason === 'unavailable') {
+        console.error('send-otp: Turnstile %s %s', captcha.reason, captcha.codes.join(','));
+        return NextResponse.json(
+          { error: 'Email sign-in is unavailable right now. Try Google sign-in.' },
+          { status: 503, headers: NO_STORE }
+        );
+      }
+      return NextResponse.json(
+        { error: 'Human verification failed. Complete the check and try again.' },
+        { status: 403, headers: NO_STORE }
+      );
+    }
 
     // Rate limits run before the reviewer check so probing admin addresses
     // costs the same buckets as requesting real codes.
-    const ip = getClientIp(req.headers);
     const allowed = await rateLimitAll([
       { key: `otp:email:${email}`, limit: 10, windowMs: 60 * 60 * 1000 },
       { key: `otp:device:${deviceId}`, limit: 5, windowMs: 60 * 60 * 1000 },

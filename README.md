@@ -160,7 +160,7 @@ linux-club/
 - **Row-Level Security (RLS)**: Enforced across all PostgreSQL tables (`applications`, `admins`, `admin_invitations`, `rate_limits`). The `anon` role has no privileges on any of them, `authenticated` cannot write `status` or `user_id` (column-level grants), and `public.is_admin()` is executable only by `authenticated`.
 - **Server Route Isolation**: Sensitive database transactions and email dispatches execute on Next.js server routes using isolated service keys. The service-role client bypasses RLS, so every route performs its own authorization check first.
 - **Identity**: An application is keyed to the address the applicant proved control of (Google or email OTP), never to the email typed into the form.
-- **Abuse controls**: Durable per-user, per-IP and per-device rate limits stored in Postgres (`rate_limit_hit`), same-origin enforcement on every mutating route, and a device cookie.
+- **Abuse controls**: Durable per-user, per-IP and per-device rate limits stored in Postgres (`rate_limit_hit`), same-origin enforcement on every mutating route, a device cookie, and a Cloudflare Turnstile token on every email-code request (verified server-side, fail closed).
 - **Headers**: CSP, HSTS with preload, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy, plus `no-store` and `noindex` on every route that returns or displays applicant data.
 - **Route Protection**: `/admin` and `/account` are `noindex, nofollow, noarchive` and disallowed in `robots.txt`.
 
@@ -174,6 +174,7 @@ Things the code cannot do for you. Verify after any new deployment or project re
 4. **Email providers**: Resend, SMTP2GO (`SMTP_*`) and Brevo are tried in **round-robin** order, so one provider being down or IP-blocked does not stop sign-in codes. Leave `PRIMARY_EMAIL_PROVIDER` empty for pure rotation, or set it to `resend` / `smtp` / `brevo` to pin the first attempt. Each provider needs its sending domain verified on its own side: SMTP2GO under *Sending > Verified Senders*, Resend under *Domains*, Brevo under *Senders & IPs*. An unverified domain returns `550 From header sender domain not verified` and the rotation moves on to the next provider.
 5. **Email authentication DNS**: the apex domain needs an SPF record covering every provider actually used, and each provider needs its DKIM records published. `_dmarc.webuildnow.in` is `p=quarantine`, so any provider without aligned DKIM or SPF has its mail quarantined. Resend is set up on `send.webuildnow.in`; SMTP2GO and Brevo are not yet.
 6. **Environment variables**: paste them as plain text. A UTF-8 BOM or zero-width character in `NEXT_PUBLIC_SUPABASE_URL` breaks every Supabase call in the deployed bundle. The code strips these defensively, but clean values are better. On PowerShell use `Set-Content -Encoding utf8NoBOM`.
+7. **Turnstile** (email-code sign-in): the widget's hostnames (Dashboard > Turnstile > widget > Hostname management) must include `webuildnow.in`, `ossc.quilonix.in` and `ossc.workers.dev` (PR previews), or the widget errors on that host. Set `TURNSTILE_SECRET_KEY` as a Worker secret **before** deploying code that checks it: production refuses every email code without it. The server also checks the token's hostname and action (`send-otp`).
 
 ---
 
@@ -186,7 +187,7 @@ The app runs on Cloudflare Workers through the [OpenNext adapter](https://openne
 | What | Where | Why |
 | :--- | :--- | :--- |
 | `NEXT_PUBLIC_*` | GitHub repository **variables** | Inlined into the bundle at build time. Public by design. |
-| Server secrets (`SUPABASE_SERVICE_ROLE_KEY`, email keys, `ADMIN_EMAILS`, `GITHUB_TOKEN`) | Worker **secrets** (`wrangler versions secret bulk`) | Read at runtime, survive deploys, never in git or CI logs. |
+| Server secrets (`SUPABASE_SERVICE_ROLE_KEY`, email keys, `ADMIN_EMAILS`, `GITHUB_TOKEN`, `TURNSTILE_SECRET_KEY`) | Worker **secrets** (`wrangler versions secret bulk`) | Read at runtime, survive deploys, never in git or CI logs. |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repository **secrets** | Lets Actions deploy. |
 
 Never put Cloudflare credentials in `.env` or `.env.local`: OpenNext copies every value from those files into the deployed Worker. For the same reason, deploy through CI rather than `npm run deploy` from a machine with a filled-in `.env.local`. A local deploy bakes those values into the bundle, where they take effect alongside the Worker secrets.
@@ -196,7 +197,7 @@ Never put Cloudflare credentials in `.env` or `.env.local`: OpenNext copies ever
 1. **API token.** Cloudflare dashboard > My Profile > API Tokens > Create Token > template **Edit Cloudflare Workers**. Under Account Resources pick only the club's account. Under Zone Resources pick `webuildnow.in` once its DNS is on Cloudflare (needed for the custom domain). Copy the token: it is shown once.
 2. **Account ID.** Dashboard > Workers & Pages > Account details in the right sidebar.
 3. **GitHub secrets.** Repository > Settings > Secrets and variables > Actions > *Secrets*: add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. **GitHub variables.** Same page > *Variables*: add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DISCORD_URL`, `NEXT_PUBLIC_GITHUB_URL`, `NEXT_PUBLIC_LINKEDIN_URL`, `NEXT_PUBLIC_WHATSAPP_URL`.
+4. **GitHub variables.** Same page > *Variables*: add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DISCORD_URL`, `NEXT_PUBLIC_GITHUB_URL`, `NEXT_PUBLIC_LINKEDIN_URL`, `NEXT_PUBLIC_WHATSAPP_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 5. **GitHub environment.** Settings > Environments > New environment `production` (the deploy job uses it; add required reviewers there if you want a manual approval gate).
 6. **Worker secrets.** Locally, authenticate with `npx wrangler login`, then:
    ```powershell

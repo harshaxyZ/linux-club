@@ -23,6 +23,11 @@ export function cleanEnvValue(raw: string | undefined | null): string {
   return value;
 }
 
+/** Turnstile site key (public). Static expression so Next inlines it into the client bundle. */
+export function publicTurnstileSiteKey(): string {
+  return cleanEnvValue(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+}
+
 /** Reads and cleans a public Supabase setting. Returns '' when unusable. */
 export function publicSupabaseConfig(): { url: string; anonKey: string } {
   return {
