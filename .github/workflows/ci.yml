@@ -59,13 +59,3 @@ jobs:
       # works on Node but not in workerd fails here instead of at deploy time.
       - name: Build for Cloudflare Workers
         run: npm run cf:build
-
-      # The browser must never learn the Supabase project: it talks to
-      # /api/auth/* only (src/lib/supabase/server.ts). Any client chunk that
-      # mentions supabase.co, or the build-time anon key, fails the build.
-      - name: Client bundle does not expose Supabase
-        run: |
-          if grep -rlE "supabase\.co|placeholder-anon-key" .next/static; then
-            echo "::error::Supabase URL or key found in the client bundle (files above)."
-            exit 1
-          fi

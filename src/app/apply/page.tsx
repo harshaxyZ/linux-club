@@ -11,6 +11,7 @@ import {
   Globe as Linkedin, AlertCircle, LogOut, Lock, MessageCircle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { createClient } from '../../lib/supabase/client';
 import { deviceHeaders } from '../../lib/device-client';
 import { MultiSelectCombobox } from '../../components/ui/MultiSelectCombobox';
 import {
@@ -32,8 +33,7 @@ import {
   usnPrefix,
   validateUsn,
 } from '../../lib/usn';
-import { onSessionChange, signOut as endSession } from '../../lib/session-client';
-import type { PublicUser } from '../../lib/session-user';
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +43,7 @@ interface ExtraLink {
 }
 
 export default function ApplyPage() {
-  const [user, setUser] = useState<PublicUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [existingApp, setExistingApp] = useState<Record<string, unknown> | null>(null);
 
@@ -105,6 +105,8 @@ export default function ApplyPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [consent, setConsent] = useState(false);
 
+  const supabase = useMemo(() => createClient(), []);
+
   // The college code and admission year are locked by the academic year, so the
   // student only types the branch code and roll number. First years type a plain
   // registration number into `usn` instead.
@@ -133,8 +135,9 @@ export default function ApplyPage() {
     } catch { /* ignore */ }
   }, []);
 
-  const prefillFromUser = useCallback((u: PublicUser) => {
-    if (u.name) setFullName((v) => v || (u.name ?? ''));
+  const prefillFromUser = useCallback((u: User) => {
+    const metaName = String(u.user_metadata?.full_name ?? u.user_metadata?.name ?? '');
+    if (metaName) setFullName((v) => v || metaName);
     // The API only accepts the verified sign-in address, so mirror it exactly
     // rather than letting a stale or edited value fail validation.
     if (u.email) setEmail(u.email);
@@ -158,26 +161,34 @@ export default function ApplyPage() {
         }
         if (err) window.history.replaceState({}, document.title, window.location.pathname);
       }
-    }
-    init();
-    // Fires once the session is known and on every sign-in or sign-out, e.g.
-    // a second login method for the same email, so the existing application is
-    // re-checked each time instead of only on page load.
-    return onSessionChange(async (u) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const u = session?.user ?? null;
       setUser(u);
       if (u) {
-        // Prefill from the Google profile; the user can still edit everything.
+        // Prefill from Google profile; user can still edit everything.
         prefillFromUser(u);
         await loadMine();
+      }
+      setAuthChecked(true);
+    }
+    init();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
+      const u = session?.user ?? null;
+      setUser(u);
+      if (u) {
+        prefillFromUser(u);
+        // Re-check for an existing application on every sign-in (e.g. second
+        // login method for the same email) instead of only on page load.
+        loadMine();
       } else {
         setExistingApp(null);
       }
-      setAuthChecked(true);
     });
-  }, [loadMine, prefillFromUser]);
+    return () => subscription.unsubscribe();
+  }, [supabase, loadMine, prefillFromUser]);
 
   const signOut = async () => {
-    await endSession();
+    await supabase.auth.signOut();
     setUser(null);
     setExistingApp(null);
   };
