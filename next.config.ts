@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV === 'development';
 
+const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
+
 /**
  * The project's own Supabase origin, so CSP does not have to trust every
  * *.supabase.co. Invisible characters are stripped first: a UTF-8 BOM in the
@@ -31,7 +33,15 @@ function contentSecurityPolicy(): string {
     // 'unsafe-inline' is still required: Next.js injects inline bootstrap and
     // flight-data scripts, and app/layout.tsx has an inline theme script that
     // must run before first paint. Nonces would need per-request rendering.
-    'script-src': ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
+    // challenges.cloudflare.com: the Turnstile widget on the email sign-in form
+    // (src/components/auth/TurnstileWidget.tsx). It needs script-src and
+    // frame-src; nothing else from that origin is allowed.
+    'script-src': [
+      "'self'",
+      "'unsafe-inline'",
+      TURNSTILE_ORIGIN,
+      ...(isDev ? ["'unsafe-eval'"] : []),
+    ],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
@@ -43,7 +53,7 @@ function contentSecurityPolicy(): string {
       'https://fonts.gstatic.com',
       ...(isDev ? ['ws:', 'http://localhost:*'] : []),
     ],
-    'frame-src': ["'none'"],
+    'frame-src': [TURNSTILE_ORIGIN],
     'frame-ancestors': ["'none'"],
     'form-action': ["'self'"],
     'base-uri': ["'self'"],

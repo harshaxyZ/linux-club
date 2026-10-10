@@ -130,6 +130,10 @@ export const env = {
     const raw = optional('PRIMARY_EMAIL_PROVIDER').trim().toLowerCase();
     return raw || null;
   },
+  /** Turnstile secret for /api/auth/send-otp. Worker secret; required in production. */
+  get turnstileSecret() {
+    return optional('TURNSTILE_SECRET_KEY');
+  },
   get appUrl() {
     return cleanEnvValue(process.env.NEXT_PUBLIC_APP_URL) || 'https://webuildnow.in';
   },
