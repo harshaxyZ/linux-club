@@ -6,9 +6,8 @@ import { Footer } from '../../components/layout/Footer';
 import { AuthGate } from '../../components/auth/AuthGate';
 import { ExternalLink, Trash2, ArrowLeft, Clock } from 'lucide-react';
 import Link from 'next/link';
-import { createClient } from '../../lib/supabase/client';
+import { onSessionChange } from '../../lib/session-client';
 import { deviceHeaders } from '../../lib/device-client';
-import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +31,6 @@ export default function AccountPage() {
   const [checked, setChecked] = useState(false);
   const [app, setApp] = useState<AppData | null>(null);
   const [deleted, setDeleted] = useState(false);
-  const supabase = useMemo(() => createClient(), []);
 
   const loadMine = useCallback(async () => {
     try {
@@ -44,23 +42,17 @@ export default function AccountPage() {
     } catch { /* ignore */ }
   }, []);
 
-  useEffect(() => {
-    async function init() {
-      const { data: { session } } = await supabase.auth.getSession();
-      const email = session?.user?.email ?? null;
-      setUserEmail(email);
-      if (email) await loadMine();
-      setChecked(true);
-    }
-    init();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, s: Session | null) => {
-      const email = s?.user?.email ?? null;
-      setUserEmail(email);
-      if (email) loadMine();
-      else setApp(null);
-    });
-    return () => subscription.unsubscribe();
-  }, [supabase, loadMine]);
+  useEffect(
+    () =>
+      onSessionChange(async (u) => {
+        const email = u?.email ?? null;
+        setUserEmail(email);
+        if (email) await loadMine();
+        else setApp(null);
+        setChecked(true);
+      }),
+    [loadMine]
+  );
 
   const withdraw = async () => {
     if (!confirm('Withdraw your application? This deletes it permanently.')) return;
