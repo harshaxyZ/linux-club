@@ -47,13 +47,6 @@ this file is the contract for code changes.
      is a public or email-sending endpoint).
 - Never write to Supabase from the browser. The `authenticated` role only has
   SELECT on `applications`, `admins` and `admin_invitations`; keep it that way.
-- The browser never talks to Supabase at all, not even for auth. Sessions are
-  sealed (AES-GCM) httpOnly cookies `ossc_auth.*` managed on the server
-  (`src/lib/supabase/server.ts`); the client uses `/api/auth/session`,
-  `/api/auth/verify-otp`, `/api/auth/signout` and `/auth/google`
-  (`src/lib/session-client.ts`). Client code must not import `@supabase/*`,
-  `lib/supabase/*` or `lib/env` (enforced by `session-crypto.test.ts`), and CI
-  fails if `supabase.co` appears in `.next/static`.
 - Identity is the verified sign-in email (`user.email`), never an email typed
   into a form. Look up, update and delete applications by `user_id` or the
   verified email only.
@@ -112,9 +105,8 @@ this file is the contract for code changes.
 - Security headers live in `next.config.ts` (`headers()`), and for static
   files in `public/_headers`, because Workers static assets bypass
   `next.config.ts`. Change both together.
-- CSP has no Supabase origin (the browser never calls it). Adding a
-  third-party origin (script, image, connect) means updating the CSP
-  deliberately.
+- CSP pins the project's own Supabase origin. Adding a third-party origin
+  (script, image, connect) means updating the CSP deliberately.
 
 ## Database migrations
 

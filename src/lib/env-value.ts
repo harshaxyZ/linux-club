@@ -27,3 +27,11 @@ export function cleanEnvValue(raw: string | undefined | null): string {
 export function publicTurnstileSiteKey(): string {
   return cleanEnvValue(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 }
+
+/** Reads and cleans a public Supabase setting. Returns '' when unusable. */
+export function publicSupabaseConfig(): { url: string; anonKey: string } {
+  return {
+    url: cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL),
+    anonKey: cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+  };
+}

@@ -4,7 +4,30 @@ const isDev = process.env.NODE_ENV === 'development';
 
 const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
+/**
+ * The project's own Supabase origin, so CSP does not have to trust every
+ * *.supabase.co. Invisible characters are stripped first: a UTF-8 BOM in the
+ * hosting provider's env editor made `new URL()` throw here, which silently
+ * downgraded this to the wildcard (and broke the client bundle at the same time).
+ * Kept inline rather than imported so the config has no src/ dependency.
+ */
+function supabaseOrigin(): string {
+  try {
+    const raw = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '')
+      .replace(/[\uFEFF\u200B\u200C\u200D\u2060\u00A0]/g, '')
+      .trim()
+      .replace(/^["']|["']$/g, '');
+    if (raw) return new URL(raw).origin;
+  } catch {
+    /* fall through to the wildcard below */
+  }
+  return 'https://*.supabase.co';
+}
+
 function contentSecurityPolicy(): string {
+  const supabase = supabaseOrigin();
+  const supabaseWs = supabase.replace(/^https:/, 'wss:');
+
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     // 'unsafe-inline' is still required: Next.js injects inline bootstrap and
@@ -22,10 +45,10 @@ function contentSecurityPolicy(): string {
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-    // No Supabase origin: the browser only talks to this site's /api/auth/*
-    // routes, so the project address stays out of this (readable) header too.
     'connect-src': [
       "'self'",
+      supabase,
+      supabaseWs,
       'https://fonts.googleapis.com',
       'https://fonts.gstatic.com',
       ...(isDev ? ['ws:', 'http://localhost:*'] : []),

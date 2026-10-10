@@ -1,10 +1,12 @@
+import { createClient as createServerSupabase } from '@/lib/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
-import { currentUser } from '@/lib/supabase/server';
 import { env } from './env';
 
-/** Signed-in user from the sealed session cookie, verified with Supabase. */
 export async function getSessionUser() {
-  return currentUser();
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
+  return data.user;
 }
 
 export function isEnvAdmin(email: string | null | undefined): boolean {

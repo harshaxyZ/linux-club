@@ -1,20 +1,4 @@
-import { cleanEnvValue } from './env-value';
-
-/**
- * Supabase URL and anon key, read on the server only.
- *
- * Client code must never import this module: the browser talks to this app's
- * /api/auth/* routes, never to Supabase, so neither value belongs in the client
- * bundle (CI fails the build if `supabase.co` shows up in .next/static). The
- * names keep their NEXT_PUBLIC_ prefix only so existing GitHub variables keep
- * working; Next inlines them into the server bundle, which is not public.
- */
-export function supabaseConfig(): { url: string; anonKey: string } {
-  return {
-    url: cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL),
-    anonKey: cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-  };
-}
+import { cleanEnvValue, publicSupabaseConfig } from './env-value';
 
 /**
  * Every read goes through cleanEnvValue: this project has already been bitten by
@@ -60,12 +44,12 @@ function ascii(name: string, value: string): string {
 
 export const env = {
   get supabaseUrl() {
-    return ascii('NEXT_PUBLIC_SUPABASE_URL', required('NEXT_PUBLIC_SUPABASE_URL', supabaseConfig().url));
+    return ascii('NEXT_PUBLIC_SUPABASE_URL', required('NEXT_PUBLIC_SUPABASE_URL', publicSupabaseConfig().url));
   },
   get supabaseAnonKey() {
     return ascii(
       'NEXT_PUBLIC_SUPABASE_ANON_KEY',
-      required('NEXT_PUBLIC_SUPABASE_ANON_KEY', supabaseConfig().anonKey)
+      required('NEXT_PUBLIC_SUPABASE_ANON_KEY', publicSupabaseConfig().anonKey)
     );
   },
   get serviceRoleKey() {
@@ -149,25 +133,6 @@ export const env = {
   /** Turnstile secret for /api/auth/send-otp. Worker secret; required in production. */
   get turnstileSecret() {
     return optional('TURNSTILE_SECRET_KEY');
-  },
-  /** Encrypts the session cookies (src/lib/session-crypto.ts). Worker secret, 32+ chars. */
-  get sessionSecret() {
-    return optional('SESSION_SECRET');
-  },
-  /**
-   * Google OAuth client used for direct sign-in (src/lib/google-oauth.ts). Must be
-   * a client ID that the Supabase Google provider accepts. Unset means Google
-   * sign-in falls back to Supabase's hosted flow.
-   */
-  get googleClientId() {
-    return optional('GOOGLE_CLIENT_ID');
-  },
-  get googleClientSecret() {
-    return optional('GOOGLE_CLIENT_SECRET');
-  },
-  /** Extra hostnames (comma-separated) registered as Google redirect URIs, besides NEXT_PUBLIC_APP_URL's. */
-  get googleRedirectHosts() {
-    return optional('GOOGLE_REDIRECT_HOSTS');
   },
   get appUrl() {
     return cleanEnvValue(process.env.NEXT_PUBLIC_APP_URL) || 'https://webuildnow.in';

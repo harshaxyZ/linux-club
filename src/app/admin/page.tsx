@@ -8,7 +8,8 @@ import {
   Sun, Moon, ArrowLeft, Terminal, X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { onSessionChange, signOut } from '../../lib/session-client';
+import { createClient } from '../../lib/supabase/client';
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { deviceHeaders } from '../../lib/device-client';
 import { useTheme } from '../../components/theme/ThemeProvider';
 import { StatsPanel } from '../../components/admin/StatsPanel';
@@ -55,10 +56,11 @@ export default function AdminPage() {
   const [rejectReason, setRejectReason] = useState('');
   const [rejectDate, setRejectDate] = useState('');
 
+  const supabase = useMemo(() => createClient(), []);
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    function readUrlError() {
+    async function init() {
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
         const err = params.get('error');
@@ -71,9 +73,23 @@ export default function AdminPage() {
           window.history.replaceState({}, document.title, window.location.pathname);
         }
       }
+      const { data: { session } } = await supabase.auth.getSession();
+      const u = session?.user;
+      setAuthed(!!u);
+      setUserEmail(u?.email ?? '');
+      if (u) {
+        try {
+          const res = await fetch('/api/admin/check');
+          setIsAdmin(res.ok);
+        } catch {
+          setIsAdmin(false);
+        }
+      }
+      setAdminChecked(true);
     }
-    readUrlError();
-    return onSessionChange(async (u) => {
+    init();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event: AuthChangeEvent, session: Session | null) => {
+      const u = session?.user;
       setAuthed(!!u);
       setUserEmail(u?.email ?? '');
       if (u) {
@@ -88,7 +104,8 @@ export default function AdminPage() {
       }
       setAdminChecked(true);
     });
-  }, []);
+    return () => subscription.unsubscribe();
+  }, [supabase]);
 
   const loadApps = useCallback(async () => {
     setLoading(true);
@@ -274,7 +291,7 @@ export default function AdminPage() {
           <Lock className="w-8 h-8 text-accent mx-auto mb-4" />
           <h1 className="font-heading font-extrabold text-xl text-ink">Access denied</h1>
           <p className="text-xs font-mono text-ink-muted mt-2">Signed in as {userEmail}. This account does not have reviewer access. Ask a core team member to grant it.</p>
-          <button onClick={async () => { await signOut(); }} className="mt-6 text-xs font-mono text-accent hover:underline cursor-pointer inline-flex items-center gap-1.5">
+          <button onClick={async () => { await supabase.auth.signOut(); }} className="mt-6 text-xs font-mono text-accent hover:underline cursor-pointer inline-flex items-center gap-1.5">
             <LogOut className="w-3.5 h-3.5" /> Sign out
           </button>
         </div>
@@ -297,7 +314,7 @@ export default function AdminPage() {
             <button onClick={() => setInviteOpen(true)} className="inline-flex items-center gap-2 bg-surface border border-border text-xs font-mono font-semibold px-3 sm:px-3.5 py-2 rounded-xl cursor-pointer">
               <UserPlus className="w-3.5 h-3.5 text-accent" /><span className="hidden sm:inline">Add Admin</span>
             </button>
-            <button onClick={async () => { await signOut(); }} className="text-xs font-mono text-accent hover:underline flex items-center gap-1.5 px-2 sm:px-3 py-2 cursor-pointer">
+            <button onClick={async () => { await supabase.auth.signOut(); }} className="text-xs font-mono text-accent hover:underline flex items-center gap-1.5 px-2 sm:px-3 py-2 cursor-pointer">
               <LogOut className="w-3.5 h-3.5" /><span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
