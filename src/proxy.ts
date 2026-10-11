@@ -35,20 +35,10 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // The middleware exists only to refresh the Supabase session cookie for page
-  // navigations (Server Components read it to render). Everything that does not
-  // need that refresh is excluded so the per-request supabase.auth.getUser()
-  // network round-trip and @supabase/ssr client allocation do not run on it:
-  //   - api/*       : each route builds its own request-scoped Supabase client
-  //                   (src/lib/supabase/server.ts) and refreshes the token
-  //                   itself via getUser(); running it here too is redundant
-  //                   work on the hottest paths and adds to isolate memory
-  //                   pressure under load (the 1102 cause).
-  //   - auth/callback: writes its own session cookies after the PKCE exchange;
-  //                   a redirect mid-flow would strand the verifier cookie on
-  //                   the other host.
-  //   - robots/sitemap/icons/static assets: no session, no cookies.
+  // /auth/callback is excluded on purpose: it writes its own session cookies
+  // after the PKCE exchange, and a redirect mid-flow would strand the verifier
+  // cookie on the other host.
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|icon.svg|icon.png|apple-icon.png|auth/callback|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|auth/callback|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

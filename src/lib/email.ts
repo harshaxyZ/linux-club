@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import type { Transporter } from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from './env';
 import { emailCodeBlock, emailLayout, emailMuted, emailParagraph } from './email-template';
 
@@ -68,16 +68,11 @@ function resendChannels(): Channel[] {
  * module-level pooled transporter would break on the second request. Port 25 is
  * blocked outright on Workers.
  */
-async function smtpTransport(): Promise<Transporter> {
+function smtpTransport(): Transporter {
   const { host, port, user, pass } = env.smtp;
   if (!host || !user || !pass) {
     throw new Error('SMTP_HOST / SMTP_USER / SMTP_PASSWORD not configured');
   }
-  // Imported lazily, not at module scope: nodemailer pulls in net/tls/stream,
-  // which every cold isolate would otherwise have to parse before serving its
-  // first request. Email is sent on a tiny fraction of requests, so this moves
-  // that parse cost off the hot startup path (part of the 1102 fix).
-  const { default: nodemailer } = await import('nodemailer');
   const implicitTls = port === 465 || port === 8465 || port === 443;
   return nodemailer.createTransport({
     host,
@@ -100,7 +95,7 @@ function smtpChannel(): Channel[] {
       id: 'smtp',
       kind: 'smtp',
       async send({ to, subject, html }: SendEmailArgs) {
-        const transport = await smtpTransport();
+        const transport = smtpTransport();
         try {
           const info = await transport.sendMail({
             from: env.smtp.from || env.emailFrom,
@@ -121,7 +116,7 @@ function smtpChannel(): Channel[] {
 
 /** Authenticates against the SMTP server without sending anything. */
 export async function verifySmtp(): Promise<true> {
-  const transport = await smtpTransport();
+  const transport = smtpTransport();
   try {
     await transport.verify();
   } finally {
