@@ -3,7 +3,7 @@
 import React from 'react';
 import { CheckCircle2, Clock, ExternalLink, Loader2, Mail, MailX, XCircle } from 'lucide-react';
 import type { Application, ApplicationStatus } from '../../lib/application-types';
-import { studentIdLabel } from '../../lib/form-options';
+import { storedIdLabel } from '../../lib/form-options';
 import { GithubStats } from './GithubStats';
 
 export interface StatusFeedback {
@@ -117,7 +117,7 @@ export function ApplicantDetails({ app, onStatusChange, savingId, feedback }: Ap
 
       <div className="space-y-3.5 text-xs font-mono">
         <div>
-          <span className="text-ink-muted uppercase text-[10px] block mb-1">{studentIdLabel(app.year)}</span>
+          <span className="text-ink-muted uppercase text-[10px] block mb-1">{storedIdLabel(app.year, app.usn)}</span>
           <p className="text-ink">{app.usn}</p>
         </div>
 

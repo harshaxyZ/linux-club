@@ -8,7 +8,7 @@ import { SITE } from '../../lib/site';
 const FAQS = [
   {
     q: 'Who can apply?',
-    a: 'Any DBIT student, from every branch and 1st to 4th year. First years give their college registration number because the USN is allotted later.',
+    a: 'Any DBIT student, from every branch and 1st to 4th year. First years, and diploma lateral-entry students in 2nd year, give their college registration number because the USN is allotted later.',
   },
   {
     q: 'What is on the screening test?',

@@ -31,7 +31,13 @@ import {
   normalizeGithubHandle,
   normalizeLinkedinHandle,
 } from '@/lib/handles';
-import { validateRegistrationNumber, validateUsn } from '@/lib/usn';
+import {
+  effectiveEntry,
+  isEntryType,
+  needsRegistrationNumber,
+  validateRegistrationNumber,
+  validateUsn,
+} from '@/lib/usn';
 import { DECIDED_STATUSES, canApplicantEdit } from '@/lib/application-rules';
 
 function bad(message: string, status = 400) {
@@ -98,11 +104,16 @@ export async function POST(req: NextRequest) {
     const course = courseRaw === 'Others' ? courseOther.slice(0, 80) : courseRaw;
     if (courseRaw === 'Others' && !course) return bad('Specify your branch.');
 
-    // First years have no USN yet, so they give the college registration number.
-    // Everyone else is checked against the VTU structure: college code, admission
-    // year implied by the academic year, and a branch code matching the branch.
-    const idLabel = studentIdLabel(year);
-    const idCheck = year === '1st' ? validateRegistrationNumber(usn) : validateUsn(usn, year, courseRaw);
+    // First years and lateral-entry 2nd years have no USN yet, so they give the
+    // college registration number. Everyone else is checked against the VTU
+    // structure: college code, the admission year implied by the academic year
+    // and entry type (diploma students carry the year they joined, one later),
+    // and a branch code matching the branch.
+    const entry = effectiveEntry(year, isEntryType(data.entryType) ? data.entryType : 'regular');
+    const idLabel = studentIdLabel(year, entry);
+    const idCheck = needsRegistrationNumber(year, entry)
+      ? validateRegistrationNumber(usn)
+      : validateUsn(usn, year, courseRaw, entry);
     if (!idCheck.ok) return bad(idCheck.error);
     const studentId = idCheck.usn;
 

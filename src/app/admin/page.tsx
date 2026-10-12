@@ -17,7 +17,19 @@ import { ApplicantDetails, type StatusFeedback } from '../../components/admin/Ap
 import { ApplicationWindowPanel } from '../../components/admin/ApplicationWindowPanel';
 import { ExportMenu } from '../../components/admin/ExportMenu';
 import { ReviewersList } from '../../components/admin/ReviewersList';
-import { studentIdLabel } from '../../lib/form-options';
+import { COURSES, storedIdLabel } from '../../lib/form-options';
+import {
+  ADMIN_YEARS,
+  APPLICATION_STATUSES,
+  DEFAULT_FILTERS,
+  OTHER_BRANCH,
+  STATUS_LABELS,
+  filtersToParams,
+  hasActiveFilters,
+  normalizeSection,
+  type AdminFilters,
+  type Sort,
+} from '../../lib/admin-filters';
 import type { Application } from '../../lib/application-types';
 
 export const dynamic = 'force-dynamic';
@@ -32,9 +44,10 @@ export default function AdminPage() {
 
   const [apps, setApps] = useState<Application[]>([]);
   const [loading, setLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedYear, setSelectedYear] = useState('All');
-  const [selectedStatus, setSelectedStatus] = useState('All');
+  const [filters, setFilters] = useState<AdminFilters>(DEFAULT_FILTERS);
+  const setFilter = useCallback(<K extends keyof AdminFilters>(key: K, value: AdminFilters[K]) => {
+    setFilters((cur) => ({ ...cur, [key]: value }));
+  }, []);
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const closeDetailsRef = useRef<HTMLButtonElement | null>(null);
@@ -111,11 +124,7 @@ export default function AdminPage() {
     setLoading(true);
     setActionError('');
     try {
-      const params = new URLSearchParams();
-      if (searchQuery) params.set('search', searchQuery);
-      if (selectedYear !== 'All') params.set('year', selectedYear);
-      if (selectedStatus !== 'All') params.set('status', selectedStatus);
-      const res = await fetch(`/api/admin/applications?${params.toString()}`);
+      const res = await fetch(`/api/admin/applications?${filtersToParams(filters).toString()}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setActionError(data.error || 'Could not load applications.');
@@ -129,7 +138,7 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, selectedYear, selectedStatus]);
+  }, [filters]);
 
   useEffect(() => {
     if (authed && isAdmin) loadApps();
@@ -140,7 +149,7 @@ export default function AdminPage() {
       if (authed && isAdmin) loadApps();
     }, 400);
     return () => clearTimeout(t);
-  }, [searchQuery, selectedYear, selectedStatus, authed, isAdmin, loadApps]);
+  }, [filters, authed, isAdmin, loadApps]);
 
   const openDetails = useCallback((app: Application) => {
     setSelectedApp(app);
@@ -242,16 +251,14 @@ export default function AdminPage() {
   };
 
   /**
-   * Re-queries with the current filters and a high cap so an export is never
+   * Re-queries with the given filters and a high cap so an export is never
    * silently truncated to the tracker's page size. Returns null on failure, and
    * the menu then falls back to the rows already on screen.
    */
-  const fetchAllFiltered = useCallback(async (): Promise<Application[] | null> => {
+  const fetchAllFiltered = useCallback(async (exportFilters: AdminFilters): Promise<Application[] | null> => {
     try {
-      const params = new URLSearchParams({ limit: '5000' });
-      if (searchQuery) params.set('search', searchQuery);
-      if (selectedYear !== 'All') params.set('year', selectedYear);
-      if (selectedStatus !== 'All') params.set('status', selectedStatus);
+      const params = filtersToParams(exportFilters);
+      params.set('limit', '5000');
       const res = await fetch(`/api/admin/applications?${params.toString()}`);
       if (!res.ok) return null;
       const data = await res.json().catch(() => ({}));
@@ -259,7 +266,7 @@ export default function AdminPage() {
     } catch {
       return null;
     }
-  }, [searchQuery, selectedYear, selectedStatus]);
+  }, []);
 
   if (!adminChecked) {
     return <div className="min-h-screen flex items-center justify-center font-mono text-xs text-ink-muted">Checking session…</div>;
@@ -333,19 +340,39 @@ export default function AdminPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search name, USN/Reg No, email…"
+              <input value={filters.search} onChange={(e) => setFilter('search', e.target.value)} placeholder="Search name, USN/Reg No, email…"
                 aria-label="Search applications by name, USN or registration number, or email"
                 className="pl-9 pr-3 py-2 rounded-xl border border-border bg-surface text-xs font-mono focus:outline-none focus:border-accent" />
             </div>
-            <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} className="px-3 py-2 rounded-xl border border-border bg-surface text-xs font-mono">
-              <option value="All">All Years</option><option value="1st">1st</option><option value="2nd">2nd</option><option value="3rd">3rd</option><option value="4th">4th</option>
+            <select value={filters.year} onChange={(e) => setFilter('year', e.target.value)} aria-label="Filter by academic year" className="px-3 py-2 rounded-xl border border-border bg-surface text-xs font-mono">
+              <option value="All">All Years</option>
+              {ADMIN_YEARS.map((y) => <option key={y} value={y}>{y} year</option>)}
             </select>
-            <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)} className="px-3 py-2 rounded-xl border border-border bg-surface text-xs font-mono">
-              <option value="All">All Statuses</option><option value="pending">Pending</option><option value="under_review">In Review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option>
+            <select value={filters.branch} onChange={(e) => setFilter('branch', e.target.value)} aria-label="Filter by branch" className="px-3 py-2 rounded-xl border border-border bg-surface text-xs font-mono">
+              <option value="All">All Branches</option>
+              {COURSES.map((c) => <option key={c} value={c}>{c}</option>)}
+              <option value={OTHER_BRANCH}>Other</option>
             </select>
+            <input value={filters.section} onChange={(e) => setFilter('section', normalizeSection(e.target.value))}
+              placeholder="Sec" maxLength={5} aria-label="Filter by section"
+              className="w-16 px-3 py-2 rounded-xl border border-border bg-surface text-xs font-mono uppercase focus:outline-none focus:border-accent" />
+            <select value={filters.status} onChange={(e) => setFilter('status', e.target.value)} aria-label="Filter by status" className="px-3 py-2 rounded-xl border border-border bg-surface text-xs font-mono">
+              <option value="All">All Statuses</option>
+              {APPLICATION_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+            </select>
+            <select value={filters.sort} onChange={(e) => setFilter('sort', e.target.value as Sort)} aria-label="Sort applications" className="px-3 py-2 rounded-xl border border-border bg-surface text-xs font-mono">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="name">Name A-Z</option>
+            </select>
+            {hasActiveFilters(filters) && (
+              <button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="text-xs font-mono text-accent hover:underline cursor-pointer">
+                Clear filters
+              </button>
+            )}
             <ExportMenu
               apps={apps}
-              filters={{ year: selectedYear, status: selectedStatus, search: searchQuery }}
+              filters={filters}
               fetchAll={fetchAllFiltered}
             />
           </div>
@@ -367,7 +394,7 @@ export default function AdminPage() {
                       <td className="p-4">
                         <div className="font-semibold text-sm text-ink">{app.full_name}</div>
                         <div className="font-mono text-ink-muted text-[11px]">
-                          {studentIdLabel(app.year) === 'USN' ? '' : 'Reg '}{app.usn}
+                          {storedIdLabel(app.year, app.usn) === 'USN' ? '' : 'Reg '}{app.usn}
                         </div>
                       </td>
                       <td className="p-4 font-mono text-ink-muted"><div className="text-ink">{app.course}</div><div className="text-[10px]">{app.year} (Sec {app.section})</div></td>

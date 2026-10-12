@@ -1,5 +1,7 @@
 /** Options shared by the apply form and the /api/apply validator. */
 
+import { USN_PATTERN, needsRegistrationNumber, type EntryType } from './usn';
+
 export const YEARS = ['1st', '2nd', '3rd', '4th'] as const;
 export type Year = (typeof YEARS)[number];
 
@@ -24,9 +26,21 @@ export const EXTRA_LABELS = [
   'Other',
 ] as const;
 
-/** First years have no USN yet, so they are asked for their registration number. */
-export function studentIdLabel(year: string): string {
-  return year === '1st' ? 'Registration Number' : 'USN';
+/**
+ * Label for the student id field. First years and lateral-entry 2nd years have
+ * no USN yet, so they are asked for their registration number.
+ */
+export function studentIdLabel(year: string, entry: EntryType = 'regular'): string {
+  return needsRegistrationNumber(year, entry) ? 'Registration Number' : 'USN';
+}
+
+/**
+ * Label for a stored id. The entry type is not stored, so a lateral-entry 2nd
+ * year's registration number is recognised by not having the USN structure;
+ * keying on the year alone labelled it a USN in the admin console.
+ */
+export function storedIdLabel(year: string, id: string): string {
+  return year === '1st' || !USN_PATTERN.test(id) ? 'Registration Number' : 'USN';
 }
 
 export function needsLanguages(year: string): boolean {
