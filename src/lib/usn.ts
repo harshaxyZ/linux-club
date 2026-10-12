@@ -6,7 +6,9 @@
  * VTU regions are 1 Bangalore, 2 Belagavi, 3 Kalaburagi, 4 Mysuru; DBIT is 1DB.
  *
  * First years are not checked against this: VTU allots the USN after admission
- * formalities, so they give the college registration number instead.
+ * formalities, so they give the college registration number instead. The same
+ * goes for diploma lateral-entry students in 2nd year, who join in the 3rd
+ * semester before their USN is allotted.
  */
 
 export const USN_LENGTH = 10;
@@ -76,18 +78,55 @@ export function expectedAdmissionYear(academicYear: string, now = new Date()): n
 }
 
 /**
- * Admission years accepted for an academic year.
- *
- * Includes one year older than expected, for students repeating a year, and for
- * 2nd year also one year newer, because diploma lateral-entry students join in
- * the second year and carry that year's admission code.
+ * How the student entered the programme. Diploma holders join directly in the
+ * 2nd year (lateral entry), so their USN carries the year they joined, one
+ * later than their regular classmates: in 2026-27 a regular 3rd year is 1DB24,
+ * a lateral-entry 3rd year is 1DB25.
  */
-export function allowedAdmissionYears(academicYear: string, now = new Date()): number[] {
+export const ENTRY_TYPES = ['regular', 'lateral'] as const;
+export type EntryType = (typeof ENTRY_TYPES)[number];
+
+export function isEntryType(value: unknown): value is EntryType {
+  return (ENTRY_TYPES as readonly unknown[]).includes(value);
+}
+
+/** Lateral entry starts in 2nd year, so it does not apply to first years. */
+export function effectiveEntry(academicYear: string, entry: EntryType): EntryType {
+  return academicYear === '1st' ? 'regular' : entry;
+}
+
+/**
+ * True when the applicant has no USN yet and gives a registration number:
+ * first years, and lateral-entry 2nd years, who are allotted their USN by VTU
+ * only after joining in the 3rd semester.
+ */
+export function needsRegistrationNumber(academicYear: string, entry: EntryType = 'regular'): boolean {
+  return academicYear === '1st' || (academicYear === '2nd' && entry === 'lateral');
+}
+
+/** The admission year a USN for this academic year and entry type carries. */
+export function usnAdmissionYear(
+  academicYear: string,
+  entry: EntryType = 'regular',
+  now = new Date()
+): number | null {
   const expected = expectedAdmissionYear(academicYear, now);
-  if (expected === null) return [];
-  const years = [expected, (expected + 99) % 100];
-  if (academicYear === '2nd') years.push((expected + 1) % 100);
-  return [...new Set(years)];
+  if (expected === null) return null;
+  return effectiveEntry(academicYear, entry) === 'lateral' ? (expected + 1) % 100 : expected;
+}
+
+/**
+ * Admission years accepted for an academic year: the one the entry type
+ * implies, plus one year older for students repeating a year.
+ */
+export function allowedAdmissionYears(
+  academicYear: string,
+  entry: EntryType = 'regular',
+  now = new Date()
+): number[] {
+  const year = usnAdmissionYear(academicYear, entry, now);
+  if (year === null) return [];
+  return [...new Set([year, (year + 99) % 100])];
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -96,22 +135,28 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 export const USN_SUFFIX_LENGTH = 5;
 
 /**
- * The fixed leading part of a USN for an academic year, e.g. `1DB23` for a 4th
- * year in 2026-27. Empty for first years (no USN yet) or an unknown year.
+ * The fixed leading part of a USN for an academic year and entry type, e.g.
+ * `1DB23` for a regular 4th year in 2026-27, `1DB24` for a lateral-entry one.
+ * Empty when a registration number is asked for instead, or for an unknown year.
  *
  * Shown as a locked prefix in the form so a student cannot mistype the college
- * code or the admission year, which are both implied by the year they selected.
+ * code or the admission year, which are both implied by what they selected.
  */
-export function usnPrefix(academicYear: string, now = new Date()): string {
-  if (academicYear === '1st') return '';
-  const year = expectedAdmissionYear(academicYear, now);
+export function usnPrefix(academicYear: string, entry: EntryType = 'regular', now = new Date()): string {
+  if (needsRegistrationNumber(academicYear, entry)) return '';
+  const year = usnAdmissionYear(academicYear, entry, now);
   if (year === null) return '';
   return `${USN_COLLEGE_CODE}${pad2(year)}`;
 }
 
-/** Example USN for the selected year and branch, used in hints and errors. */
-export function usnExample(academicYear: string, course: string, now = new Date()): string {
-  const year = expectedAdmissionYear(academicYear, now);
+/** Example USN for the selected year, entry type and branch, used in hints and errors. */
+export function usnExample(
+  academicYear: string,
+  course: string,
+  entry: EntryType = 'regular',
+  now = new Date()
+): string {
+  const year = usnAdmissionYear(academicYear, entry, now);
   const code = BRANCH_USN_CODES[course]?.[0] ?? 'CS';
   return `${USN_COLLEGE_CODE}${year === null ? 'YY' : pad2(year)}${code}001`;
 }
@@ -120,26 +165,28 @@ export type UsnCheck = { ok: true; usn: string } | { ok: false; error: string };
 
 /**
  * Validates a USN against the structure, the college code, the admission year
- * implied by the academic year, and the selected branch.
+ * implied by the academic year and entry type, and the selected branch.
  */
 export function validateUsn(
   rawUsn: string,
   academicYear: string,
   course: string,
+  entry: EntryType = 'regular',
   now = new Date()
 ): UsnCheck {
   const usn = normalizeUsn(rawUsn);
+  const example = usnExample(academicYear, course, entry, now);
 
   if (usn.length !== USN_LENGTH) {
     return {
       ok: false,
-      error: `USN must be exactly ${USN_LENGTH} characters, like ${usnExample(academicYear, course, now)}. You entered ${usn.length}.`,
+      error: `USN must be exactly ${USN_LENGTH} characters, like ${example}. You entered ${usn.length}.`,
     };
   }
   if (!USN_PATTERN.test(usn)) {
     return {
       ok: false,
-      error: `USN format looks wrong. Expected college code, 2-digit admission year, 2-letter branch code and 3 digits, like ${usnExample(academicYear, course, now)}.`,
+      error: `USN format looks wrong. Expected college code, 2-digit admission year, 2-letter branch code and 3 digits, like ${example}.`,
     };
   }
   if (!usn.startsWith(USN_COLLEGE_CODE)) {
@@ -150,12 +197,16 @@ export function validateUsn(
   }
 
   const admissionYear = Number.parseInt(usn.slice(3, 5), 10);
-  const allowed = allowedAdmissionYears(academicYear, now);
+  const allowed = allowedAdmissionYears(academicYear, entry, now);
   if (allowed.length > 0 && !allowed.includes(admissionYear)) {
-    const expected = expectedAdmissionYear(academicYear, now);
+    const expected = usnAdmissionYear(academicYear, entry, now);
+    const who = effectiveEntry(academicYear, entry) === 'lateral' ? 'diploma lateral-entry ' : '';
+    // The most common cause is a diploma student who left the entry type on
+    // regular (or the reverse), so point at that choice as well as the year.
+    const hint = academicYear === '1st' ? 'Check the academic year you selected.' : 'Check the academic year and how you joined (regular or diploma lateral entry).';
     return {
       ok: false,
-      error: `A ${academicYear} year USN normally starts ${USN_COLLEGE_CODE}${pad2(expected ?? 0)}. Yours says ${usn.slice(0, 5)}. Check the academic year you selected.`,
+      error: `A ${who}${academicYear} year USN normally starts ${USN_COLLEGE_CODE}${pad2(expected ?? 0)}. Yours says ${usn.slice(0, 5)}. ${hint}`,
     };
   }
 

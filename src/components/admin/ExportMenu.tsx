@@ -5,19 +5,20 @@ import { ChevronDown, Download, FileJson, FileSpreadsheet, FileText, Table } fro
 import type { Application } from '../../lib/application-types';
 import { EXPORT_COLUMNS, exportFilename, toCsv, toExportRow, toJson, toTsv } from '../../lib/export';
 import { XLSX_MIME, buildXlsx } from '../../lib/xlsx';
-
-export interface ExportFilters {
-  year: string;
-  status: string;
-  search: string;
-}
+import {
+  APPLICATION_STATUSES,
+  STATUS_LABELS,
+  describeFilters,
+  type AdminFilters,
+} from '../../lib/admin-filters';
+import { exportScopeFilters, type ExportScope } from '../../lib/export-scope';
 
 interface ExportMenuProps {
   /** Rows currently shown, used when the wider fetch is unavailable. */
   apps: Application[];
-  filters: ExportFilters;
-  /** Fetches every row matching the current filters, not just the loaded page. */
-  fetchAll: () => Promise<Application[] | null>;
+  filters: AdminFilters;
+  /** Fetches every row matching the given filters, not just the loaded page. */
+  fetchAll: (filters: AdminFilters) => Promise<Application[] | null>;
 }
 
 type Format = 'xlsx' | 'csv' | 'tsv' | 'json';
@@ -29,6 +30,12 @@ const FORMATS: Array<{ id: Format; label: string; hint: string; icon: React.Reac
   { id: 'json', label: 'JSON (.json)', hint: 'full records, for scripts', icon: <FileJson className="w-3.5 h-3.5" aria-hidden="true" /> },
 ];
 
+const SCOPES: Array<{ id: ExportScope; label: string }> = [
+  { id: 'current', label: 'As filtered' },
+  ...APPLICATION_STATUSES.map((s) => ({ id: s as ExportScope, label: `${STATUS_LABELS[s]} only` })),
+  { id: 'all', label: 'All statuses' },
+];
+
 function download(filename: string, data: BlobPart, mime: string) {
   const url = URL.createObjectURL(new Blob([data], { type: mime }));
   const link = document.createElement('a');
@@ -38,8 +45,28 @@ function download(filename: string, data: BlobPart, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+function writeFile(format: Format, rows: Application[], filters: AdminFilters) {
+  const table = rows.map(toExportRow);
+  if (format === 'xlsx') {
+    const bytes = buildXlsx({ name: 'Applications', headers: [...EXPORT_COLUMNS], rows: table });
+    // Copy into a plain ArrayBuffer: TypeScript's BlobPart excludes the
+    // SharedArrayBuffer-backed variant of Uint8Array.
+    const buffer = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(buffer).set(bytes);
+    download(exportFilename('xlsx', filters), buffer, XLSX_MIME);
+  } else if (format === 'csv') {
+    download(exportFilename('csv', filters), toCsv(EXPORT_COLUMNS, table), 'text/csv;charset=utf-8');
+  } else if (format === 'tsv') {
+    download(exportFilename('tsv', filters), toTsv(EXPORT_COLUMNS, table), 'text/tab-separated-values;charset=utf-8');
+  } else {
+    download(exportFilename('json', filters), toJson(rows), 'application/json');
+  }
+}
+
 /**
- * Export of whatever the current filters match, in the format the reviewer picks.
+ * Export of the applications the chosen scope matches, in the format the
+ * reviewer picks. The scope only overrides the status; year, branch, section
+ * and search from the tracker still apply.
  *
  * The rows come from a fresh request rather than the loaded page, because the
  * tracker caps its list and an export that silently stops at the cap is worse
@@ -47,6 +74,7 @@ function download(filename: string, data: BlobPart, mime: string) {
  */
 export function ExportMenu({ apps, filters, fetchAll }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
+  const [scope, setScope] = useState<ExportScope>('current');
   const [busy, setBusy] = useState<Format | null>(null);
   const [note, setNote] = useState('');
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -67,38 +95,26 @@ export function ExportMenu({ apps, filters, fetchAll }: ExportMenuProps) {
     };
   }, [open]);
 
-  const activeFilters = [
-    filters.year !== 'All' ? `${filters.year} year` : null,
-    filters.status !== 'All' ? filters.status.replace('_', ' ') : null,
-    filters.search ? `"${filters.search}"` : null,
-  ].filter(Boolean);
+  const scoped = exportScopeFilters(filters, scope);
+  const activeFilters = describeFilters(scoped);
 
   const run = async (format: Format) => {
     setBusy(format);
     setNote('');
     try {
-      const rows = (await fetchAll()) ?? apps;
+      const fetched = await fetchAll(scoped);
+      // Fall back to the loaded page only when it was loaded with the same
+      // filters; otherwise "Accepted only" could export pending rows.
+      const rows = fetched ?? (scope === 'current' ? apps : null);
+      if (rows === null) {
+        setNote('Could not load records for export. Try again.');
+        return;
+      }
       if (rows.length === 0) {
         setNote('Nothing to export for these filters.');
         return;
       }
-      const table = rows.map(toExportRow);
-
-      if (format === 'xlsx') {
-        const bytes = buildXlsx({ name: 'Applications', headers: [...EXPORT_COLUMNS], rows: table });
-        // Copy into a plain ArrayBuffer: TypeScript's BlobPart excludes the
-        // SharedArrayBuffer-backed variant of Uint8Array.
-        const buffer = new ArrayBuffer(bytes.byteLength);
-        new Uint8Array(buffer).set(bytes);
-        download(exportFilename('xlsx', filters), buffer, XLSX_MIME);
-      } else if (format === 'csv') {
-        download(exportFilename('csv', filters), toCsv(EXPORT_COLUMNS, table), 'text/csv;charset=utf-8');
-      } else if (format === 'tsv') {
-        download(exportFilename('tsv', filters), toTsv(EXPORT_COLUMNS, table), 'text/tab-separated-values;charset=utf-8');
-      } else {
-        download(exportFilename('json', filters), toJson(rows), 'application/json');
-      }
-
+      writeFile(format, rows, scoped);
       setNote(`${rows.length} record${rows.length === 1 ? '' : 's'} exported.`);
       setOpen(false);
       setTimeout(() => setNote(''), 4000);
@@ -127,11 +143,26 @@ export function ExportMenu({ apps, filters, fetchAll }: ExportMenuProps) {
       {open && (
         <div
           role="menu"
-          aria-label="Export format"
-          className="absolute right-0 mt-2 w-64 z-40 rounded-2xl border border-border bg-surface shadow-2xl p-2"
+          aria-label="Export"
+          className="absolute right-0 mt-2 w-72 z-40 rounded-2xl border border-border bg-surface shadow-2xl p-2"
         >
+          <fieldset className="px-2 pt-1 pb-2 border-b border-border mb-1">
+            <legend className="text-[10px] font-mono uppercase tracking-wider text-ink-muted mb-1.5">Which applications</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {SCOPES.map((s) => (
+                <label key={s.id}
+                  className={`px-2 py-1 rounded-lg border text-[11px] font-mono cursor-pointer ${
+                    scope === s.id ? 'border-accent bg-accent/10 text-accent' : 'border-border text-ink-muted hover:text-ink'
+                  }`}>
+                  <input type="radio" name="export-scope" value={s.id} checked={scope === s.id}
+                    onChange={() => setScope(s.id)} className="sr-only" />
+                  {s.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <p className="px-2 py-1.5 text-[10px] font-mono uppercase tracking-wider text-ink-muted">
-            {activeFilters.length > 0 ? `Filtered: ${activeFilters.join(' • ')}` : 'All applications'}
+            {activeFilters.length > 0 ? `Exporting: ${activeFilters.join(' • ')}` : 'Exporting: all applications'}
           </p>
           {FORMATS.map((f) => (
             <button

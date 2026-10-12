@@ -29,9 +29,12 @@ import {
   BRANCH_USN_CODES,
   USN_SUFFIX_LENGTH,
   branchFromUsnCode,
+  effectiveEntry,
+  needsRegistrationNumber,
   normalizeUsn,
   usnPrefix,
   validateUsn,
+  type EntryType,
 } from '../../lib/usn';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 
@@ -88,6 +91,7 @@ export default function ApplyPage() {
 
   const [fullName, setFullName] = useState('');
   const [year, setYear] = useState('');
+  const [entryType, setEntryType] = useState<EntryType>('regular');
   const [section, setSection] = useState('');
   const [usn, setUsn] = useState('');
   const [usnSuffix, setUsnSuffix] = useState('');
@@ -107,23 +111,25 @@ export default function ApplyPage() {
 
   const supabase = useMemo(() => createClient(), []);
 
-  // The college code and admission year are locked by the academic year, so the
-  // student only types the branch code and roll number. First years type a plain
-  // registration number into `usn` instead.
-  const usnPrefixValue = useMemo(() => usnPrefix(year), [year]);
+  // The college code and admission year are locked by the academic year and
+  // entry type, so the student only types the branch code and roll number.
+  // Those without a USN yet type a plain registration number into `usn` instead.
+  const entry = effectiveEntry(year, entryType);
+  const usesRegNo = needsRegistrationNumber(year, entry);
+  const usnPrefixValue = useMemo(() => usnPrefix(year, entry), [year, entry]);
   const studentId = useMemo(
-    () => (year === '1st' ? usn : `${usnPrefixValue}${usnSuffix}`),
-    [year, usn, usnPrefixValue, usnSuffix]
+    () => (usesRegNo ? usn : `${usnPrefixValue}${usnSuffix}`),
+    [usesRegNo, usn, usnPrefixValue, usnSuffix]
   );
 
   // Live USN feedback, only once the full value is typed so the field does not
   // shout at someone mid-entry.
   const usnError = useMemo(() => {
-    if (!year || year === '1st') return '';
+    if (!year || usesRegNo) return '';
     if (usnSuffix.length < USN_SUFFIX_LENGTH) return '';
-    const check = validateUsn(studentId, year, course);
+    const check = validateUsn(studentId, year, course, entry);
     return check.ok ? '' : check.error;
-  }, [year, usnSuffix, studentId, course]);
+  }, [year, usesRegNo, usnSuffix, studentId, course, entry]);
 
   const loadMine = useCallback(async () => {
     try {
@@ -207,7 +213,7 @@ export default function ApplyPage() {
     e.preventDefault();
     setErrorMsg('');
     const cleanPhone = toMobileDigits(phone);
-    const idLabel = studentIdLabel(year);
+    const idLabel = studentIdLabel(year, entry);
     if (!fullName || !year || !section || !studentId || !course || !email || !cleanPhone || !aboutText) {
       setErrorMsg('Please fill in all required fields marked with *');
       return;
@@ -232,12 +238,12 @@ export default function ApplyPage() {
       setErrorMsg('Please tick the box to accept the Privacy Policy and Terms.');
       return;
     }
-    if (!studentId.trim() || (year !== '1st' && usnSuffix.length < USN_SUFFIX_LENGTH)) {
+    if (!studentId.trim() || (!usesRegNo && usnSuffix.length < USN_SUFFIX_LENGTH)) {
       setErrorMsg(`${idLabel} is incomplete.`);
       return;
     }
-    if (year !== '1st') {
-      const check = validateUsn(studentId, year, course);
+    if (!usesRegNo) {
+      const check = validateUsn(studentId, year, course, entry);
       if (!check.ok) {
         setErrorMsg(check.error);
         return;
@@ -250,7 +256,7 @@ export default function ApplyPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...deviceHeaders() },
         body: JSON.stringify({
-          fullName, year, section, usn: studentId,
+          fullName, year, entryType: entry, section, usn: studentId,
           course: course === 'Others' ? courseOther : course,
           courseOther, email, phone: cleanPhone,
           githubHandle, linkedinHandle,
@@ -404,12 +410,37 @@ export default function ApplyPage() {
                       className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm text-ink uppercase focus:outline-none focus:border-accent" />
                   </div>
                 </div>
+                {year && year !== '1st' && (
+                  <fieldset>
+                    <legend className="block text-sm font-semibold text-ink mb-2">How did you join? *</legend>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {([
+                        ['regular', 'Regular (1st year admission)'],
+                        ['lateral', 'Diploma lateral entry'],
+                      ] as const).map(([value, label]) => (
+                        <label key={value}
+                          className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm cursor-pointer ${
+                            entryType === value ? 'border-accent bg-accent/5 text-ink' : 'border-border bg-surface text-ink-muted'
+                          }`}>
+                          <input type="radio" name="entry-type" value={value}
+                            checked={entryType === value}
+                            onChange={() => setEntryType(value)}
+                            className="w-4 h-4 accent-accent cursor-pointer" />
+                          <span>{label}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-xs text-ink-muted">
+                      Diploma students join in 2nd year, so their USN carries the year they joined (one later than regular classmates).
+                    </p>
+                  </fieldset>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
                     <label htmlFor="student-id" className="block text-sm font-semibold text-ink mb-2">
-                      {studentIdLabel(year)} *
+                      {studentIdLabel(year, entry)} *
                     </label>
-                    {year === '1st' ? (
+                    {usesRegNo ? (
                       <>
                         <input id="student-id" type="text" required value={usn}
                           onChange={(e) => setUsn(normalizeUsn(e.target.value).slice(0, 20))}
@@ -418,7 +449,9 @@ export default function ApplyPage() {
                           aria-describedby="student-id-hint"
                           className="w-full px-4 py-3.5 rounded-xl border border-border bg-surface text-sm font-mono text-ink uppercase focus:outline-none focus:border-accent" />
                         <p id="student-id-hint" className="mt-1.5 text-xs text-ink-muted">
-                          First years have no USN yet, so give the registration number from your admission slip.
+                          {year === '1st'
+                            ? 'First years have no USN yet, so give the registration number from your admission slip.'
+                            : 'Diploma lateral-entry students get their USN after joining, so give the registration number from your admission slip.'}
                         </p>
                       </>
                     ) : (
@@ -461,7 +494,7 @@ export default function ApplyPage() {
                             ? usnError
                             : !year
                               ? 'Select your academic year first: it fixes the college code and admission year.'
-                              : `${usnPrefixValue} is set by your ${year} year selection. Type the last ${USN_SUFFIX_LENGTH}: branch code and roll number, e.g. ${(BRANCH_USN_CODES[course] ?? ['CS'])[0]}001. ${usnSuffix.length}/${USN_SUFFIX_LENGTH}`}
+                              : `${usnPrefixValue} is set by your ${year} year${entry === 'lateral' ? ', diploma lateral entry' : ''} selection. Type the last ${USN_SUFFIX_LENGTH}: branch code and roll number, e.g. ${(BRANCH_USN_CODES[course] ?? ['CS'])[0]}001. ${usnSuffix.length}/${USN_SUFFIX_LENGTH}`}
                         </p>
                       </>
                     )}
@@ -487,7 +520,7 @@ export default function ApplyPage() {
                     <p id="branch-hint" className="mt-1.5 text-xs text-ink-muted">
                       {branchFromUsn
                         ? `Filled from your USN code ${usnSuffix.slice(0, 2)}. Change it here if that is wrong.`
-                        : year === '1st'
+                        : usesRegNo
                           ? 'Pick your branch.'
                           : 'Filled automatically once you type the branch code in your USN.'}
                     </p>

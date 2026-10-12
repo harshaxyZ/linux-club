@@ -1,5 +1,5 @@
 import type { Application } from './application-types';
-import { studentIdLabel } from './form-options';
+import { storedIdLabel } from './form-options';
 
 /** Columns exported, in order. Kept in one place so every format matches. */
 export const EXPORT_COLUMNS = [
@@ -25,7 +25,7 @@ export function toExportRow(app: Application): Array<string | number> {
   return [
     app.full_name,
     app.usn,
-    studentIdLabel(app.year),
+    storedIdLabel(app.year, app.usn),
     app.year,
     app.section,
     app.course,
@@ -87,14 +87,17 @@ export function toJson(apps: Application[]): string {
   return JSON.stringify(apps, null, 2);
 }
 
-/** `ossc-applications-2026-09-19_1st-year_pending.csv` */
+/** `ossc-applications-2026-09-19_1st-year_CSE_sec-A_pending.csv` */
 export function exportFilename(
   extension: string,
-  filters: { year: string; status: string; search: string }
+  filters: { year: string; status: string; search: string; branch?: string; section?: string }
 ): string {
+  const slug = (v: string) => v.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const parts = ['ossc-applications', new Date().toISOString().slice(0, 10)];
   if (filters.year !== 'All') parts.push(`${filters.year}-year`);
+  if (filters.branch && filters.branch !== 'All') parts.push(slug(filters.branch));
+  if (filters.section) parts.push(`sec-${slug(filters.section)}`);
   if (filters.status !== 'All') parts.push(filters.status);
-  if (filters.search) parts.push(`search-${filters.search.replace(/[^A-Za-z0-9]+/g, '-').slice(0, 20)}`);
+  if (filters.search) parts.push(`search-${slug(filters.search).slice(0, 20)}`);
   return `${parts.join('_')}.${extension}`;
 }

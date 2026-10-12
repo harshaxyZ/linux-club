@@ -5,9 +5,9 @@ import { rateLimitAll } from '@/lib/rate-limit';
 import { crossOriginDenied, isSameOrigin } from '@/lib/request';
 import { sendEmail } from '@/lib/email';
 import { decisionEmailHtml, decisionSubject, formatTestDate, isNotifyingStatus } from '@/lib/email-decision';
+import { OTHER_BRANCH, knownCoursesList, parseAdminFilters } from '@/lib/admin-filters';
 
 const STATUSES = ['pending', 'under_review', 'accepted', 'rejected'] as const;
-const YEARS = ['1st', '2nd', '3rd', '4th'] as const;
 // Applicant records are PII: never let a proxy or the browser cache them.
 const NO_STORE = { 'Cache-Control': 'no-store, max-age=0' } as const;
 
@@ -21,19 +21,31 @@ export async function GET(req: NextRequest) {
   }
 
   const { searchParams } = new URL(req.url);
-  const search = searchParams.get('search')?.trim() ?? '';
-  const year = searchParams.get('year') ?? 'All';
-  const status = searchParams.get('status') ?? 'All';
+  const filters = parseAdminFilters(searchParams);
   // The tracker reads a page; an export asks for everything matching the filters.
   // Capped so a stray value cannot pull the whole table into memory.
   const requested = Number.parseInt(searchParams.get('limit') ?? '', 10);
   const limit = Number.isFinite(requested) ? Math.min(Math.max(requested, 1), 5000) : 500;
 
   const supabase = adminClient();
-  let query = supabase.from('applications').select('*').order('created_at', { ascending: false }).limit(limit);
+  let query = supabase.from('applications').select('*');
+  query =
+    filters.sort === 'name'
+      ? query.order('full_name', { ascending: true })
+      : query.order('created_at', { ascending: filters.sort === 'oldest' });
+  query = query.limit(limit);
 
-  if ((YEARS as readonly string[]).includes(year)) query = query.eq('year', year);
-  if ((STATUSES as readonly string[]).includes(status)) query = query.eq('status', status);
+  if (filters.year !== 'All') query = query.eq('year', filters.year);
+  if (filters.status !== 'All') query = query.eq('status', filters.status);
+  if (filters.section) query = query.eq('section', filters.section);
+  if (filters.branch === OTHER_BRANCH) {
+    // "Other" on the form stores the typed branch name, so those rows are the
+    // ones whose course is outside the fixed list.
+    query = query.not('course', 'in', knownCoursesList());
+  } else if (filters.branch !== 'All') {
+    query = query.eq('course', filters.branch);
+  }
+  const search = filters.search;
   if (search) {
     // `or()` parses a comma-separated list of column.op.value triples, so an
     // unescaped comma or parenthesis in the search box injected extra filter
