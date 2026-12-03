@@ -13,7 +13,7 @@ export const SITE = {
   linkedin: process.env.NEXT_PUBLIC_LINKEDIN_URL || 'https://www.linkedin.com/company/lossc-dbit/',
   /** Applicants are sent here right after submitting. */
   whatsapp:
-    process.env.NEXT_PUBLIC_WHATSAPP_URL || 'https://chat.whatsapp.com/IF6XtTwx8ZBD52uUIs5Xjz',
+    process.env.NEXT_PUBLIC_WHATSAPP_URL || 'https://chat.whatsapp.com/JxeWMrzegxnGoON8ZrFo9y',
 } as const;
 
 export const DOMAINS = [
