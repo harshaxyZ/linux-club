@@ -1,5 +1,11 @@
 import { env } from './env';
-import { emailLayout, emailMuted, emailParagraph, emailQuote } from './email-template';
+import {
+  emailDetailTable,
+  emailLayout,
+  emailMuted,
+  emailParagraph,
+  emailQuote,
+} from './email-template';
 import { escapeHtml } from './security';
 import { SITE } from './site';
 
@@ -11,9 +17,20 @@ export function isNotifyingStatus(status: string): status is NotifyingStatus {
   return (NOTIFYING_STATUSES as readonly string[]).includes(status);
 }
 
+/**
+ * The screening test every approved applicant sits. Approval in this drive means
+ * "eligible for the test", not membership, so the acceptance email carries these
+ * details. Update this one object for the next drive.
+ */
+export const SCREENING_TEST = {
+  date: 'Monday, 7 December 2026',
+  time: '3:00 PM',
+  venue: 'A306',
+} as const;
+
 export function decisionSubject(status: NotifyingStatus): string {
   return status === 'accepted'
-    ? 'You are in - OpenSource Students Club'
+    ? 'Application approved - screening test on 7 December'
     : 'Your OpenSource Students Club application';
 }
 
@@ -52,7 +69,7 @@ export function formatTestDate(iso: string): string | null {
 }
 
 /**
- * Decision email. Acceptance gives the next concrete step; rejection is honest,
+ * Decision email. Acceptance gives the screening test details; rejection is honest,
  * says why, and points at the next drive so it reads as "not yet" rather than
  * "never".
  */
@@ -66,21 +83,24 @@ export function decisionEmailHtml(
 
   if (status === 'accepted') {
     return emailLayout({
-      title: 'Welcome to the club',
-      preheader: 'Your application was accepted. Here is how to get started.',
+      title: 'Your application has been approved',
+      preheader: `You are eligible for the screening test on ${SCREENING_TEST.date} at ${SCREENING_TEST.time}, ${SCREENING_TEST.venue}.`,
       bodyHtml: [
         emailParagraph(`Hey ${name},`),
         emailParagraph(
-          'Your application was accepted. You are in for the provisional first month, which is assessed on attendance, tasks and Git activity like everyone else.'
+          'Your application to the OpenSource Students Club has been approved, and you are eligible to write the screening test.'
         ),
+        emailDetailTable([
+          ['Date', e(SCREENING_TEST.date)],
+          ['Time', e(SCREENING_TEST.time)],
+          ['Venue', e(SCREENING_TEST.venue)],
+        ]),
         emailParagraph(
-          `Next step: join the Discord and turn up to a session. We run ${e(SITE.hours)} in ${e(SITE.lab)}.`
+          '<strong>The syllabus will be shared shortly in the WhatsApp group.</strong> If you have not joined it yet, join now so you do not miss it.'
         ),
-        emailMuted(
-          'Bring a laptop if you have one. Ubuntu is the working environment, and we will help you set it up natively, dual-boot or through WSL in the first week.'
-        ),
+        emailMuted('Please be at the venue a few minutes before the test starts.'),
       ].join(''),
-      cta: { label: 'Join the Discord', url: SITE.discord },
+      cta: { label: 'Join the WhatsApp group', url: SITE.whatsapp },
       note: `Your application stays visible at ${env.appUrl}/account.`,
     });
   }
