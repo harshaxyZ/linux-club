@@ -18,6 +18,65 @@ export interface Channel {
   send: (args: SendEmailArgs) => Promise<void>;
 }
 
+/**
+ * A channel failure that says whether the provider may already have accepted the
+ * message. Falling through to the next channel after an ambiguous failure (a
+ * timeout or dropped connection after the request went out) mailed applicants
+ * twice: the first provider delivered, reported an error, and Brevo sent again.
+ */
+export class ChannelError extends Error {
+  constructor(
+    message: string,
+    readonly mayHaveDelivered: boolean
+  ) {
+    super(message);
+    this.name = 'ChannelError';
+  }
+}
+
+/** Unknown errors count as possibly delivered: a duplicate is worse than a retry by hand. */
+export function mayHaveDelivered(err: unknown): boolean {
+  return err instanceof ChannelError ? err.mayHaveDelivered : true;
+}
+
+/**
+ * Resend SDK 4.x reports a network failure, and a 2xx it could not parse, as
+ * `application_error`, so that name (and a 500) cannot prove the send failed.
+ * Every other error name is a 4xx refusal made before anything was queued.
+ */
+export function resendErrorMayHaveDelivered(name: string | undefined): boolean {
+  return !name || name === 'application_error' || name === 'internal_server_error';
+}
+
+/**
+ * nodemailer codes raised before the message body was accepted: connection,
+ * TLS, auth, envelope refusal, or the server answering DATA with an error.
+ * ETIMEDOUT, ESOCKET, EPROTOCOL and ESTREAM can happen after the server took the
+ * message, so they stay ambiguous.
+ */
+const SMTP_NOT_DELIVERED = new Set([
+  'ECONNECTION',
+  'EDNS',
+  'ETLS',
+  'EREQUIRETLS',
+  'EAUTH',
+  'ENOAUTH',
+  'EOAUTH2',
+  'ECONFIG',
+  'EENVELOPE',
+  'EMESSAGE',
+]);
+
+export function smtpErrorMayHaveDelivered(err: unknown): boolean {
+  const code = (err as { code?: unknown })?.code;
+  return !(typeof code === 'string' && SMTP_NOT_DELIVERED.has(code));
+}
+
+/** A Brevo 4xx is a refusal; a 5xx or a failed fetch leaves delivery unknown. */
+export function brevoStatusMayHaveDelivered(status: number): boolean {
+  return status >= 500;
+}
+
 interface SendResult {
   channel: string;
   attempts: Array<{ channel: string; error?: string }>;
@@ -52,7 +111,12 @@ function resendChannels(): Channel[] {
         subject,
         html,
       });
-      if (error) throw new Error(error.message);
+      if (error) {
+        throw new ChannelError(
+          `${error.name}: ${error.message}`,
+          resendErrorMayHaveDelivered(error.name)
+        );
+      }
     },
   }));
 }
@@ -96,18 +160,27 @@ function smtpChannel(): Channel[] {
       kind: 'smtp',
       async send({ to, subject, html }: SendEmailArgs) {
         const transport = smtpTransport();
+        let info;
         try {
-          const info = await transport.sendMail({
+          info = await transport.sendMail({
             from: env.smtp.from || env.emailFrom,
             to: Array.isArray(to) ? to.join(', ') : to,
             subject,
             html,
           });
-          if (info.rejected && info.rejected.length > 0) {
-            throw new Error(`SMTP rejected ${info.rejected.length} recipient(s)`);
-          }
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          throw new ChannelError(message, smtpErrorMayHaveDelivered(err));
         } finally {
-          transport.close();
+          // A failing close after a delivered message must not read as a failed send.
+          try {
+            transport.close();
+          } catch (closeErr) {
+            console.error('SMTP close failed after send:', closeErr);
+          }
+        }
+        if (info.rejected && info.rejected.length > 0) {
+          throw new ChannelError(`SMTP rejected ${info.rejected.length} recipient(s)`, false);
         }
       },
     },
@@ -139,15 +212,24 @@ function brevoChannel(): Channel[] {
         const senderEmail = env.brevoSenderEmail;
         const from = senderEmail.includes('@') ? parseFrom(senderEmail) : parseFrom(env.emailFrom);
 
-        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'api-key': apiKey },
-          body: JSON.stringify({ sender: from, to: recipients, subject, htmlContent: html }),
-        });
+        let res: Response;
+        try {
+          res = await fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'api-key': apiKey },
+            body: JSON.stringify({ sender: from, to: recipients, subject, htmlContent: html }),
+          });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          throw new ChannelError(`Brevo request failed: ${message}`, true);
+        }
 
         if (!res.ok) {
           const text = await res.text().catch(() => '');
-          throw new Error(`Brevo send failed (${res.status}): ${text.slice(0, 300)}`);
+          throw new ChannelError(
+            `Brevo send failed (${res.status}): ${text.slice(0, 300)}`,
+            brevoStatusMayHaveDelivered(res.status)
+          );
         }
       },
     },
@@ -180,8 +262,10 @@ export function channelOrder(channels = emailChannels(), preferred = env.emailPr
   return [...pinned, ...rotated.filter((c) => !pinned.includes(c))];
 }
 
-export async function sendEmail({ to, subject, html }: SendEmailArgs): Promise<SendResult> {
-  const order = channelOrder();
+export async function sendEmail(
+  { to, subject, html }: SendEmailArgs,
+  order: Channel[] = channelOrder()
+): Promise<SendResult> {
   if (order.length === 0) {
     throw new Error(
       'No email provider is configured. Set RESEND_API_KEY(S), SMTP_* (SMTP2GO) or BREVO_API_KEY.'
@@ -200,8 +284,19 @@ export async function sendEmail({ to, subject, html }: SendEmailArgs): Promise<S
       lastError = err;
       const message = err instanceof Error ? err.message : String(err);
       attempts.push({ channel: channel.id, error: message });
-      console.error(`Email via ${channel.id} failed, trying next channel:`, message);
       logActionableHint(channel.kind, err);
+      if (mayHaveDelivered(err)) {
+        // Stop here: the next channel would send a second copy if this one delivered.
+        console.error(
+          `Email via ${channel.id} failed ambiguously; not trying other channels to avoid a duplicate:`,
+          message
+        );
+        throw new Error(
+          `Delivery via ${channel.id} is uncertain (${message}). Not retried on other ` +
+            'channels to avoid a duplicate; check the inbox or the provider log before resending.'
+        );
+      }
+      console.error(`Email via ${channel.id} failed, trying next channel:`, message);
     }
   }
 
